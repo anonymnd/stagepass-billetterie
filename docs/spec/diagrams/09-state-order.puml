@@ -1,0 +1,21 @@
+@startuml state-order
+!include _style.iuml
+!pragma layout smetana
+
+[*] --> PENDING : seats held
+PENDING --> PAID : payment succeeded
+PENDING --> CANCELLED : payment failed /\ncustomer abandons
+PENDING --> EXPIRED : hold timeout\n(10 min, scheduler)
+PAID --> PARTIALLY_REFUNDED : some tickets\nrefunded
+PAID --> REFUNDED : full cancellation /\nperformance cancelled
+PARTIALLY_REFUNDED --> REFUNDED : remaining tickets\nrefunded
+CANCELLED --> [*]
+EXPIRED --> [*]
+REFUNDED --> [*]
+PAID --> [*] : performance done
+PARTIALLY_REFUNDED --> [*] : performance done
+
+PENDING : entry / set expiresAt = now + 10 min
+PAID : entry / issue tickets, queue sync
+REFUNDED : entry / release seats, queue sync
+@enduml

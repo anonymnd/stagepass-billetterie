@@ -1,0 +1,36 @@
+@startuml deployment
+!include _style.iuml
+!pragma layout smetana
+
+node "Client device" as Client {
+  artifact "Web browser" as Browser
+}
+
+node "Docker host (docker compose)" as Host {
+  node "nginx:1.27-alpine" as Nginx {
+    artifact "nginx.conf"
+  }
+  node "php:8.3-fpm (app)" as Php {
+    artifact "Symfony 7.4 app" as App
+  }
+  node "php:8.3-cli (worker)" as Worker {
+    artifact "messenger:consume" as Consume
+    artifact "app:holds:release (every min)" as Cron
+  }
+  node "mysql:8.0" as Mysql {
+    database "stagepass DB" as DB
+  }
+  node "mailpit (dev)" as Mail
+}
+
+cloud "Google Cloud" {
+  node "Sheets API v4" as GAPI
+}
+
+Browser --> Nginx : HTTPS :443 / HTTP :8080
+Nginx --> Php : FastCGI :9000
+Php --> Mysql : TCP :3306
+Worker --> Mysql : TCP :3306
+Worker --> GAPI : HTTPS (service account)
+Php --> Mail : SMTP :1025
+@enduml

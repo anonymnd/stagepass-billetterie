@@ -1,0 +1,60 @@
+@startuml seq-online-purchase
+!include _style.iuml
+autonumber "<b>[0]"
+
+actor Customer
+participant "Browser\n(Twig + Stimulus)" as UI
+participant "CheckoutController" as Ctrl
+participant "SeatHoldService" as Hold
+participant "OrderService" as OrderSvc
+participant "PaymentGateway\n(simulated)" as Pay
+database "MySQL" as DB
+queue "Messenger\nbus" as Bus
+
+Customer -> UI : select seats on seat map
+UI -> Ctrl : POST /performances/{id}/hold (seatIds, tariffs)
+activate Ctrl
+Ctrl -> Hold : hold(performance, seatIds, user)
+activate Hold
+Hold -> DB : BEGIN
+Hold -> DB : SELECT ... FROM performance_seat\nWHERE id IN (...) FOR UPDATE
+alt all seats AVAILABLE (or hold expired)
+  Hold -> DB : INSERT order (PENDING, expiresAt = now + 10 min)
+  Hold -> DB : UPDATE performance_seat\nSET status = HELD, order_id, hold_expires_at
+  Hold -> DB : COMMIT
+  Hold --> Ctrl : Order (PENDING)
+  Ctrl --> UI : 302 /checkout/{ref} (countdown 10:00)
+else at least one seat taken
+  Hold -> DB : ROLLBACK
+  Hold --> Ctrl : SeatUnavailableException
+  Ctrl --> UI : 409 + refreshed seat map
+end
+deactivate Hold
+deactivate Ctrl
+
+Customer -> UI : confirm and pay
+UI -> Ctrl : POST /checkout/{ref}/pay
+activate Ctrl
+Ctrl -> OrderSvc : pay(order)
+activate OrderSvc
+OrderSvc -> OrderSvc : assert order PENDING\nand not expired
+OrderSvc -> Pay : charge(amount, ref)
+Pay --> OrderSvc : SUCCEEDED / FAILED
+alt payment succeeded
+  OrderSvc -> DB : BEGIN
+  OrderSvc -> DB : UPDATE performance_seat SET status = SOLD\nWHERE order_id = ? AND status = HELD
+  OrderSvc -> DB : INSERT ticket (unitPrice frozen, code uuid)
+  OrderSvc -> DB : INSERT payment, UPDATE order = PAID
+  OrderSvc -> DB : INSERT sync_outbox (PENDING)
+  OrderSvc -> DB : COMMIT
+  OrderSvc -> Bus : dispatch(SyncSaleMessage)
+  OrderSvc --> Ctrl : Order (PAID)
+  Ctrl --> UI : confirmation + ticket download links
+else payment failed
+  OrderSvc -> DB : release seats, order = CANCELLED
+  OrderSvc --> Ctrl : PaymentFailedException
+  Ctrl --> UI : error, seats released
+end
+deactivate OrderSvc
+deactivate Ctrl
+@enduml

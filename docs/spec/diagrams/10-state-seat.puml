@@ -1,0 +1,15 @@
+@startuml state-seat
+!include _style.iuml
+!pragma layout smetana
+
+state "PerformanceSeat" as PS {
+  [*] --> AVAILABLE : performance\nopened for sale
+  AVAILABLE --> HELD : hold(order)\n[row locked]
+  HELD --> AVAILABLE : hold expired /\npayment failed
+  HELD --> SOLD : payment succeeded
+  SOLD --> AVAILABLE : ticket refunded\n[performance not cancelled]
+  AVAILABLE --> BLOCKED : admin blocks\n(technical, VIP)
+  BLOCKED --> AVAILABLE : admin unblocks
+}
+SOLD --> [*] : performance done
+@enduml

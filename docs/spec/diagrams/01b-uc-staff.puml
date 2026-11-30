@@ -1,0 +1,35 @@
+@startuml uc-staff
+!include _style.iuml
+!pragma layout smetana
+left to right direction
+
+actor "Cashier" as Cashier
+actor "Administrator" as Admin
+Cashier <|-- Admin
+
+rectangle "StagePass: box office and back office" {
+  usecase "UC10 Sell at box office" as UC10
+  usecase "UC04 Hold seats\ntemporarily" as UC04
+  usecase "UC11 Apply restricted tariff\n(group, invitation)" as UC11
+  usecase "UC12 Validate ticket\nat entrance" as UC12
+  usecase "UC20 Manage venue, seats,\nzones and layouts" as UC20
+  usecase "UC21 Manage events\nand performances" as UC21
+  usecase "UC22 Manage tariffs\nand prices" as UC22
+  usecase "UC23 Cancel a performance" as UC23
+  usecase "UC07 Cancel order\nand refund" as UC07
+  usecase "UC24 Manage users and roles" as UC24
+  usecase "UC25 View dashboard\n(occupancy, revenue)" as UC25
+}
+
+Cashier --> UC10
+Cashier --> UC12
+Admin --> UC20
+Admin --> UC21
+Admin --> UC22
+Admin --> UC23
+Admin --> UC24
+Admin --> UC25
+UC10 .> UC04 : <<include>>
+UC11 .> UC10 : <<extend>>
+UC23 .> UC07 : <<include>>
+@enduml

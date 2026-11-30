@@ -1,0 +1,36 @@
+@startgantt planning
+!include _style.iuml
+printscale daily zoom 2
+Project starts 2026-11-30
+saturday are closed
+sunday are closed
+
+-- Level 1 : Model --
+[Specification and data model] as [SPEC] lasts 1 day
+[Symfony skeleton, Docker base] as [SKEL] lasts 1 day
+[Entities, migrations, fixtures] as [ENT] lasts 1 day
+[Back office CRUD] as [CRUD] lasts 1 day
+[SKEL] starts at [SPEC]'s start
+[ENT] starts at [SPEC]'s end
+[CRUD] starts at [ENT]'s start
+
+-- Level 2 : Rules --
+[Seat hold and locking] as [HOLD] lasts 1 day
+[Payment, cancel, refund] as [REF] lasts 1 day
+[Automated tests] as [TEST] lasts 2 days
+[HOLD] starts at [ENT]'s start
+[REF] starts at [HOLD]'s start
+[TEST] starts at [ENT]'s start
+
+-- Level 3 to 5 --
+[Accounts, seat map, tickets] as [UI] lasts 1 day
+[Dashboard] as [DASH] lasts 1 day
+[Google Sheets sync] as [GS] lasts 1 day
+[Docker + INSTALL.md] as [DOCK] lasts 1 day
+[UI] starts at [HOLD]'s end
+[DASH] starts at [HOLD]'s end
+[GS] starts at [HOLD]'s end
+[DOCK] starts at [HOLD]'s end
+
+[Submission 2 Dec 22:00] happens at [DOCK]'s end
+@endgantt

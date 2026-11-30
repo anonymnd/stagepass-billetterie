@@ -1,0 +1,81 @@
+' Shared visual style for every StagePass UML diagram.
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam defaultFontName "Calibri"
+skinparam defaultFontSize 12
+skinparam defaultFontColor #1F2937
+skinparam ArrowColor #475569
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #334155
+skinparam BackgroundColor #FFFFFF
+skinparam TitleFontSize 14
+skinparam TitleFontStyle bold
+
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A5F
+  HeaderBackgroundColor #DBEAFE
+  AttributeFontSize 11
+  StereotypeFontColor #6B21A8
+}
+skinparam enum {
+  BackgroundColor #FEF3C7
+  BorderColor #92400E
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E3A5F
+}
+skinparam usecase {
+  BackgroundColor #EFF6FF
+  BorderColor #1E3A5F
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #1E3A5F
+}
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #94A3B8
+}
+skinparam component {
+  BackgroundColor #EFF6FF
+  BorderColor #1E3A5F
+}
+skinparam node {
+  BackgroundColor #F1F5F9
+  BorderColor #1E3A5F
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #92400E
+}
+skinparam state {
+  BackgroundColor #EFF6FF
+  BorderColor #1E3A5F
+  StartColor #1E3A5F
+  EndColor #1E3A5F
+}
+skinparam activity {
+  BackgroundColor #EFF6FF
+  BorderColor #1E3A5F
+  DiamondBackgroundColor #FEF3C7
+  DiamondBorderColor #92400E
+}
+skinparam sequence {
+  ParticipantBackgroundColor #DBEAFE
+  ParticipantBorderColor #1E3A5F
+  ActorBackgroundColor #DBEAFE
+  ActorBorderColor #1E3A5F
+  LifeLineBorderColor #94A3B8
+  LifeLineBackgroundColor #EFF6FF
+  GroupBackgroundColor #F1F5F9
+  GroupBorderColor #94A3B8
+  BoxBackgroundColor #F8FAFC
+  BoxBorderColor #CBD5E1
+}
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor #D97706
+}

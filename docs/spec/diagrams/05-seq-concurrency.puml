@@ -1,0 +1,31 @@
+@startuml seq-concurrency
+!include _style.iuml
+
+participant "Request A\n(Customer online)" as A
+participant "Request B\n(Cashier, box office)" as B
+database "MySQL\nperformance_seat #42" as DB
+
+== Same seat, same performance, same instant ==
+A -> DB : BEGIN
+B -> DB : BEGIN
+A -> DB : SELECT ... WHERE id = 42 FOR UPDATE
+activate DB
+note right of DB : row #42 locked by A
+B -> DB : SELECT ... WHERE id = 42 FOR UPDATE
+note right of B : B waits on the row lock
+A -> DB : status = AVAILABLE, UPDATE status = HELD
+A -> DB : COMMIT
+deactivate DB
+DB --> B : lock granted, row returned (status = HELD)
+B -> B : seat not available
+B -> DB : ROLLBACK
+B --> B : 409 Conflict "Seat A-12 just sold"
+
+== Defence in depth ==
+note over A, DB
+  Even without the lock, the UNIQUE (performance_id, seat_id) constraint
+  on ticket-bearing inventory rows and the optimistic "version" column
+  reject a second write. A deadlock or lock timeout is retried once,
+  then reported to the user.
+end note
+@enduml

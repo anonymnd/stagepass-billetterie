@@ -1,0 +1,156 @@
+@startuml class-diagram
+!include _style.iuml
+!pragma layout smetana
+hide empty methods
+skinparam linetype ortho
+
+package "Venue" {
+  class Venue {
+    id : int
+    name : string
+    address : string
+    capacity : int
+  }
+  class Seat {
+    id : int
+    rowLabel : string
+    number : int
+    posX : int
+    posY : int
+    accessible : bool
+  }
+  class SeatingLayout {
+    id : int
+    name : string
+    description : text
+    isDefault : bool
+  }
+  class Zone {
+    id : int
+    name : string
+    color : string
+    type : ZoneType
+    standingCapacity : int?
+  }
+}
+
+package "Programme" {
+  class Event {
+    id : int
+    title : string
+    category : EventCategory
+    description : text
+    durationMin : int
+    posterUrl : string?
+  }
+  class Performance {
+    id : int
+    startsAt : datetime
+    salesOpenAt : datetime
+    salesCloseAt : datetime
+    status : PerformanceStatus
+  }
+  class TariffType {
+    id : int
+    code : string
+    label : string
+    channels : Channel[]
+    allowedRoles : string[]
+    minQuantity : int
+  }
+  class Price {
+    id : int
+    amount : decimal(10,2)
+    currency : string = "MAD"
+  }
+}
+
+package "Sales" {
+  class PerformanceSeat <<inventory>> {
+    id : int
+    status : SeatStatus
+    holdExpiresAt : datetime?
+    version : int
+  }
+  class "Order" as Order {
+    id : int
+    reference : string
+    channel : Channel
+    status : OrderStatus
+    totalAmount : decimal(10,2)
+    expiresAt : datetime?
+    createdAt : datetime
+  }
+  class Ticket {
+    id : int
+    code : uuid
+    unitPrice : decimal(10,2)
+    tariffLabel : string
+    status : TicketStatus
+    scannedAt : datetime?
+  }
+  class Payment {
+    id : int
+    method : PaymentMethod
+    amount : decimal(10,2)
+    status : PaymentStatus
+    providerRef : string
+    paidAt : datetime?
+  }
+  class Refund {
+    id : int
+    amount : decimal(10,2)
+    reason : string
+    createdAt : datetime
+  }
+}
+
+package "Identity & integration" {
+  class User {
+    id : int
+    email : string
+    password : hash
+    roles : string[]
+    firstName : string
+    lastName : string
+  }
+  class SyncOutbox {
+    id : int
+    aggregate : string
+    aggregateId : int
+    status : SyncStatus
+    attempts : int
+    lastError : text?
+  }
+}
+
+Venue "1" *-- "1..*" Seat
+Venue "1" *-- "1..*" SeatingLayout
+SeatingLayout "1" *-- "1..*" Zone
+Zone "0..*" o-- "0..*" Seat : groups >
+
+Event "1" *-- "1..*" Performance
+Performance "0..*" --> "1" SeatingLayout : uses >
+Performance "1" *-- "0..*" Price
+Price "0..*" --> "1" Zone
+Price "0..*" --> "1" TariffType
+
+Performance "1" *-- "0..*" PerformanceSeat
+PerformanceSeat "0..*" --> "1" Seat
+PerformanceSeat "0..*" --> "0..1" Order : held by >
+
+User "0..1" -- "0..*" Order : buys >
+User "0..1" -- "0..*" Order : sells (cashier) >
+Order "1" *-- "1..*" Ticket
+Ticket "0..*" --> "1" Performance
+Ticket "0..1" --> "0..1" PerformanceSeat
+Ticket "0..*" --> "1" Zone
+Ticket "0..*" --> "1" TariffType
+Order "1" *-- "0..*" Payment
+Payment "1" *-- "0..*" Refund
+
+note "UNIQUE (performance_id, seat_id)\non PerformanceSeat guarantees a seat\nexists only once per performance." as N1
+N1 .. PerformanceSeat
+note "unitPrice is copied from Price at\nsale time and never recalculated." as N2
+N2 .. Ticket
+@enduml

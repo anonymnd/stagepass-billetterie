@@ -1,0 +1,56 @@
+@startuml components
+!include _style.iuml
+!pragma layout smetana
+left to right direction
+
+package "Presentation" {
+  [Public site\n(Twig + Turbo)] as Public
+  [Seat map\n(Stimulus controller)] as SeatMap
+  [Box office UI] as BoxOffice
+  [Back office\n(admin CRUD)] as BackOffice
+  [Dashboard\n(Chart.js)] as Dash
+}
+
+package "Application (Symfony services)" {
+  [SeatHoldService] as HoldSvc
+  [OrderService] as OrderSvc
+  [CancellationPolicy] as Policy
+  [RefundService] as RefundSvc
+  [TariffPolicy] as TariffSvc
+  [TicketRenderer\n(PDF + QR)] as Ticket
+  [StatisticsService] as Stats
+  [Security\n(voters, firewall)] as Sec
+}
+
+package "Infrastructure" {
+  [Doctrine repositories] as Repo
+  [PaymentGateway\n(simulated adapter)] as Pay
+  [SheetsClient\n(Google API adapter)] as Sheets
+  [Messenger handlers] as Handlers
+  [Console commands\n(release holds)] as Cmd
+}
+
+database "MySQL 8" as DB
+cloud "Google Sheets API" as GAPI
+
+Public --> HoldSvc
+SeatMap --> HoldSvc
+BoxOffice --> HoldSvc
+BoxOffice --> TariffSvc
+Public --> OrderSvc
+BackOffice --> RefundSvc
+Dash --> Stats
+OrderSvc --> Pay
+OrderSvc --> Ticket
+RefundSvc --> Policy
+HoldSvc --> Repo
+OrderSvc --> Repo
+RefundSvc --> Repo
+Stats --> Repo
+Repo --> DB
+Handlers --> Sheets
+Sheets --> GAPI
+Cmd --> HoldSvc
+Sec ..> Public : protects
+Sec ..> BackOffice : protects
+@enduml

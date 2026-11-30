@@ -1,0 +1,73 @@
+@startuml enums
+!include _style.iuml
+!pragma layout smetana
+
+enum ZoneType {
+  SEATED
+  STANDING
+}
+enum EventCategory {
+  CONCERT
+  THEATRE
+  CONFERENCE
+  OTHER
+}
+enum PerformanceStatus {
+  DRAFT
+  ON_SALE
+  SOLD_OUT
+  CLOSED
+  CANCELLED
+  DONE
+}
+enum SeatStatus {
+  AVAILABLE
+  HELD
+  SOLD
+  BLOCKED
+}
+enum Channel {
+  ONLINE
+  BOX_OFFICE
+}
+enum OrderStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+enum TicketStatus {
+  VALID
+  USED
+  CANCELLED
+  REFUNDED
+}
+enum PaymentMethod {
+  CARD_SIMULATED
+  CASH
+  CARD_TERMINAL
+  FREE
+}
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+enum SyncStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+ZoneType -[hidden]> EventCategory
+EventCategory -[hidden]> PerformanceStatus
+PerformanceStatus -[hidden]> SeatStatus
+SeatStatus -[hidden]> Channel
+ZoneType -[hidden]-> OrderStatus
+OrderStatus -[hidden]> TicketStatus
+TicketStatus -[hidden]> PaymentMethod
+PaymentMethod -[hidden]> PaymentStatus
+PaymentStatus -[hidden]> SyncStatus
+@enduml

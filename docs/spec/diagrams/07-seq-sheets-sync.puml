@@ -1,0 +1,39 @@
+@startuml seq-sheets-sync
+!include _style.iuml
+autonumber "<b>[0]"
+
+queue "Messenger\ntransport (doctrine)" as Bus
+participant "SyncSaleHandler" as Handler
+participant "SheetsClient\n(google/apiclient)" as Client
+database "MySQL" as DB
+participant "Google OAuth2\n(service account)" as OAuth
+participant "Google Sheets API v4" as API
+
+Bus -> Handler : SyncSaleMessage(outboxId)
+activate Handler
+Handler -> DB : load outbox row + order + tickets
+alt row already SENT
+  Handler --> Bus : ack (idempotent, nothing to do)
+else PENDING or FAILED
+  Handler -> Client : upsertRows(orderRows)
+  activate Client
+  Client -> OAuth : JWT bearer grant (cached token)
+  OAuth --> Client : access_token (1 h)
+  Client -> API : spreadsheets.values.get (find rows by order ref)
+  API --> Client : existing rows
+  Client -> API : values.update / values.append
+  API --> Client : 200 OK
+  deactivate Client
+  Handler -> DB : UPDATE outbox SET status = SENT
+  Handler --> Bus : ack
+end
+deactivate Handler
+
+== Failure path ==
+Client -> API : values.append
+API --> Client : 429 / 5xx
+Client --> Handler : SheetsUnavailableException
+Handler -> DB : attempts + 1, status = FAILED, lastError
+Handler --> Bus : retry with exponential backoff (1 min, 5 min, 30 min)
+note over Bus : after 5 attempts the message goes to the\nfailure transport and appears on the admin dashboard
+@enduml

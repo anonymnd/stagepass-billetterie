@@ -1,0 +1,54 @@
+@startuml activity-purchase
+!include _style.iuml
+
+|Customer|
+start
+:Open performance page;
+:Choose seats on seat map
+and a tariff for each seat;
+|System|
+if (Performance ON_SALE and
+within sales window?) then (yes)
+  :Lock selected seat rows;
+  if (All seats available?) then (yes)
+    :Create PENDING order;
+    :Mark seats HELD for 10 min;
+  else (no)
+    :Return conflict and
+    refresh seat map;
+    |Customer|
+    stop
+  endif
+else (no)
+  :Show "sales closed";
+  |Customer|
+  stop
+endif
+|Customer|
+:Review basket and countdown;
+if (Log in required?) then (not logged in)
+  :Log in or create account;
+endif
+:Confirm and pay (simulated);
+|System|
+if (Hold still valid?) then (yes)
+  if (Payment succeeded?) then (yes)
+    :Seats become SOLD;
+    :Issue tickets with frozen price
+    and unique QR code;
+    :Queue spreadsheet sync;
+    |Customer|
+    :Download PDF tickets;
+    stop
+  else (no)
+    |System|
+    :Release seats;
+    :Order CANCELLED;
+  endif
+else (expired)
+  :Order EXPIRED, seats released;
+endif
+|Customer|
+:See error and start again;
+stop
+@enduml

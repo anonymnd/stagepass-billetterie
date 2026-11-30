@@ -1,0 +1,18 @@
+@startuml uc-system
+!include _style.iuml
+!pragma layout smetana
+left to right direction
+
+actor "Scheduler\n(cron / worker)" as Clock <<system>>
+actor "Google Sheets\n(external system)" as Sheets <<system>>
+
+rectangle "StagePass: automated processes" {
+  usecase "UC30 Release expired holds" as UC30
+  usecase "UC31 Synchronise sales\nto spreadsheet" as UC31
+  usecase "UC32 Close sales and mark\nperformances done" as UC32
+}
+Clock --> UC30
+Clock --> UC31
+Clock --> UC32
+UC31 --> Sheets
+@enduml

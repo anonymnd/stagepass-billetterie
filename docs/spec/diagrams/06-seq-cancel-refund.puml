@@ -1,0 +1,39 @@
+@startuml seq-cancel-refund
+!include _style.iuml
+autonumber "<b>[0]"
+
+actor "Customer\nor Admin" as User
+participant "OrderController" as Ctrl
+participant "CancellationPolicy" as Policy
+participant "RefundService" as Refund
+participant "PaymentGateway\n(simulated)" as Pay
+database "MySQL" as DB
+queue "Messenger" as Bus
+
+User -> Ctrl : POST /orders/{ref}/cancel
+activate Ctrl
+Ctrl -> Policy : canCancel(order, user, now)
+activate Policy
+Policy --> Ctrl : allowed + refundable amount
+deactivate Policy
+alt not allowed (less than 48 h before show, ticket used...)
+  Ctrl --> User : 403 + reason
+else allowed
+  Ctrl -> Refund : refund(order, amount, reason)
+  activate Refund
+  Refund -> Pay : refund(paymentRef, amount)
+  Pay --> Refund : OK
+  Refund -> DB : BEGIN
+  Refund -> DB : INSERT refund
+  Refund -> DB : UPDATE ticket SET status = REFUNDED
+  Refund -> DB : UPDATE performance_seat SET status = AVAILABLE
+  Refund -> DB : UPDATE order SET status = REFUNDED
+  Refund -> DB : INSERT sync_outbox
+  Refund -> DB : COMMIT
+  Refund -> Bus : dispatch(SyncSaleMessage)
+  Refund --> Ctrl : Refund
+  deactivate Refund
+  Ctrl --> User : 200 "Order cancelled, refund issued"
+end
+deactivate Ctrl
+@enduml

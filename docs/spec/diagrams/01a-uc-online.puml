@@ -1,0 +1,31 @@
+@startuml uc-online
+!include _style.iuml
+!pragma layout smetana
+left to right direction
+
+actor "Visitor" as Visitor
+actor "Customer" as Customer
+Visitor <|-- Customer
+
+rectangle "StagePass: public site and online sales" {
+  usecase "UC01 Browse programme\nand performances" as UC01
+  usecase "UC02 View seat map\nand availability" as UC02
+  usecase "UC03 Create account / log in" as UC03
+  usecase "UC04 Hold seats\ntemporarily" as UC04
+  usecase "UC05 Check out and pay\n(simulated)" as UC05
+  usecase "UC06 Download ticket\n(PDF + QR code)" as UC06
+  usecase "UC07 Cancel order\nand get refund" as UC07
+  usecase "UC08 View my orders" as UC08
+}
+
+Visitor --> UC01
+Visitor --> UC02
+Visitor --> UC03
+Customer --> UC04
+Customer --> UC05
+Customer --> UC06
+Customer --> UC07
+Customer --> UC08
+UC05 .> UC04 : <<include>>
+UC06 .> UC05 : <<extend>>
+@enduml

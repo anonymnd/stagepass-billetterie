@@ -1,0 +1,21 @@
+@startuml state-performance
+!include _style.iuml
+!pragma layout smetana
+
+[*] --> DRAFT : created by admin
+DRAFT --> ON_SALE : publish\n[layout + prices set]
+ON_SALE --> SOLD_OUT : last seat sold
+SOLD_OUT --> ON_SALE : seat released
+ON_SALE --> CLOSED : salesCloseAt reached
+SOLD_OUT --> CLOSED : salesCloseAt reached
+CLOSED --> DONE : startsAt + duration
+DRAFT --> CANCELLED : cancel
+ON_SALE --> CANCELLED : cancel
+SOLD_OUT --> CANCELLED : cancel
+CLOSED --> CANCELLED : cancel
+DONE --> [*]
+CANCELLED --> [*]
+
+CANCELLED : entry / refund every paid ticket
+CANCELLED : entry / notify customers
+@enduml
