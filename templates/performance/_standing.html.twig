@@ -1,0 +1,14 @@
+{# Quantity inputs for standing zones. Expects: map, max_tickets. #}
+{% for zone in map.zones|filter(z => z.standing and z.prices is not empty) %}
+    <fieldset class="standing">
+        <legend>{{ zone.name }} (debout, {{ zone.remaining }} place{{ zone.remaining > 1 ? 's' }} restante{{ zone.remaining > 1 ? 's' }})</legend>
+        {% for price in zone.prices %}
+            <div class="field inline">
+                <label for="standing-{{ zone.id }}-{{ price.tariffCode }}">{{ price.tariffLabel }} · {{ (price.amountInCents / 100)|format_currency('MAD', locale='fr') }}</label>
+                <input type="number" min="0" max="{{ min(zone.remaining, max_tickets) }}" value="0" inputmode="numeric"
+                       id="standing-{{ zone.id }}-{{ price.tariffCode }}" name="standing[{{ zone.id }}][{{ price.tariffCode }}]"
+                       data-standing data-price="{{ price.amountInCents }}">
+            </div>
+        {% endfor %}
+    </fieldset>
+{% endfor %}
