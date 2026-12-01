@@ -7,6 +7,9 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # BR-03: how long a seat stays held while the buyer pays, in seconds.
+    app.hold_ttl.online: '%env(int:HOLD_TTL_ONLINE)%'
+    app.hold_ttl.box_office: '%env(int:HOLD_TTL_BOX_OFFICE)%'
 
 services:
     # default configuration for services in *this* file
@@ -18,6 +21,13 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+        exclude:
+            - '../src/Entity/'
+            - '../src/Enum/'
+            - '../src/Exception/'
+            - '../src/Service/Sales/HoldRequest.php'
+            - '../src/Service/Sales/StandingSelection.php'
+            - '../src/Kernel.php'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
