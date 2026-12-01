@@ -21,6 +21,7 @@
                         <a href="{{ path('admin') }}">Administration</a>
                     {% endif %}
                     {% if app.user %}
+                        <a href="{{ path('app_account_orders') }}" {{ app.current_route starts with 'app_account' ? 'aria-current="page"' }}>Mes commandes</a>
                         <span class="user">{{ app.user.firstName }}</span>
                         <a href="{{ path('app_logout') }}">Déconnexion</a>
                     {% else %}

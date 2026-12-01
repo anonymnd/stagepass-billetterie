@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes commandes{% endblock %}
+
+{% block body %}
+    <h1>Mes commandes</h1>
+    <p class="lead">Vos billets, téléchargeables à tout moment.</p>
+
+    {% if orders is empty %}
+        <div class="card">
+            <p>Vous n'avez pas encore de commande.</p>
+            <a class="btn" href="{{ path('app_home') }}">Voir le programme</a>
+        </div>
+    {% else %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th scope="col">Commande</th><th scope="col">Spectacle</th><th scope="col">Billets</th><th scope="col">Total</th><th scope="col">Statut</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                        {% set first = order.tickets.first %}
+                        <tr>
+                            <td><a href="{{ path('app_account_order', {reference: order.reference}) }}">{{ order.reference }}</a><br><span class="meta">{{ order.createdAt|format_datetime('medium', 'short', locale='fr') }}</span></td>
+                            <td>{{ first ? first.performance.event.title }}<br><span class="meta">{{ first ? first.performance.startsAt|format_datetime('medium', 'short', locale='fr') }}</span></td>
+                            <td>{{ order.tickets|length }}</td>
+                            <td>{{ (order.totalInCents / 100)|format_currency('MAD', locale='fr') }}</td>
+                            <td>{{ include('account/_order_status.html.twig') }}</td>
+                            <td>{% if order.status.paid %}<a href="{{ path('app_order_tickets', {reference: order.reference}) }}">Billets (PDF)</a>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

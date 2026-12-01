@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Billets {{ order.reference }}</title>
+    <style>
+        @page { margin: 18px; }
+        body { font-family: "DejaVu Sans", sans-serif; color: #1f2937; font-size: 11px; }
+        .ticket { border: 2px solid #1e3a5f; border-radius: 10px; height: 360px; page-break-after: always; position: relative; }
+        .ticket:last-child { page-break-after: auto; }
+        .band { background: #1e3a5f; color: #fff; padding: 10px 16px; border-radius: 8px 8px 0 0; }
+        .band .brand { font-size: 16px; font-weight: bold; }
+        .band .brand span { color: #93c5fd; }
+        .band .ref { float: right; font-size: 10px; margin-top: 4px; }
+        .body { padding: 14px 16px; }
+        .title { font-size: 20px; font-weight: bold; color: #1e3a5f; margin: 0 0 4px; }
+        .date { font-size: 13px; margin: 0 0 14px; }
+        table.info { border-collapse: collapse; width: 62%; }
+        table.info td { padding: 5px 8px 5px 0; vertical-align: top; }
+        table.info td.label { color: #64748b; width: 90px; text-transform: uppercase; font-size: 9px; letter-spacing: .5px; padding-top: 7px; }
+        table.info td.value { font-size: 13px; font-weight: bold; }
+        .qr { position: absolute; right: 16px; top: 70px; text-align: center; width: 190px; }
+        .qr img { width: 180px; height: 180px; }
+        .code { font-family: "DejaVu Sans Mono", monospace; font-size: 8px; color: #64748b; word-wrap: break-word; }
+        .foot { position: absolute; left: 16px; right: 16px; bottom: 10px; font-size: 9px; color: #64748b; border-top: 1px dashed #cbd5e1; padding-top: 6px; }
+    </style>
+</head>
+<body>
+{% for item in tickets %}
+    {% set ticket = item.ticket %}
+    {% set performance = ticket.performance %}
+    <div class="ticket">
+        <div class="band">
+            <span class="ref">Commande {{ order.reference }} · billet {{ loop.index }}/{{ loop.length }}</span>
+            <span class="brand">Stage<span>Pass</span></span>
+        </div>
+        <div class="body">
+            <p class="title">{{ performance.event.title }}</p>
+            <p class="date">{{ performance.startsAt|format_datetime('full', 'short', locale='fr') }} · ouverture des portes 30 min avant</p>
+            <table class="info">
+                <tr><td class="label">Zone</td><td class="value">{{ ticket.zone.name }}</td></tr>
+                {% if ticket.performanceSeat %}
+                    <tr><td class="label">Rang · Place</td><td class="value">{{ ticket.performanceSeat.seat.rowLabel }} · {{ ticket.performanceSeat.seat.number }}</td></tr>
+                {% else %}
+                    <tr><td class="label">Placement</td><td class="value">Debout</td></tr>
+                {% endif %}
+                <tr><td class="label">Tarif</td><td class="value">{{ ticket.tariffLabel }}</td></tr>
+                <tr><td class="label">Prix payé</td><td class="value">{{ (ticket.unitPriceInCents / 100)|format_currency('MAD', locale='fr') }}</td></tr>
+                <tr><td class="label">Titulaire</td><td class="value">{{ order.customer ? order.customer.fullName : 'Vente guichet' }}</td></tr>
+            </table>
+        </div>
+        <div class="qr">
+            <img src="{{ item.qr }}" alt="QR code du billet">
+            <div class="code">{{ ticket.code.toRfc4122 }}</div>
+        </div>
+        <div class="foot">
+            Billet valable une seule fois, pour cette représentation uniquement. Tarif réduit : justificatif demandé à l'entrée.
+            Théâtre StagePass · Technopark Souss Massa, Agadir.
+        </div>
+    </div>
+{% endfor %}
+</body>
+</html>

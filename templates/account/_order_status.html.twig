@@ -1,0 +1,10 @@
+{% set labels = {
+    PAID: ['Payée', 'success'],
+    PARTIALLY_REFUNDED: ['Partiellement remboursée', 'warning'],
+    REFUNDED: ['Remboursée', 'danger'],
+    PENDING: ['En attente de paiement', ''],
+    EXPIRED: ['Expirée', ''],
+    CANCELLED: ['Annulée', ''],
+} %}
+{% set label = labels[order.status.value] %}
+<span class="badge {{ label[1] }}">{{ label[0] }}</span>

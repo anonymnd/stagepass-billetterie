@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Order;
 use App\Entity\Performance;
+use App\Entity\User;
 use App\Enum\OrderStatus;
 use App\Enum\TicketStatus;
 use DateTimeImmutable;
@@ -20,6 +21,27 @@ class OrderRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Order::class);
+    }
+
+    /**
+     * A customer's orders for "My orders" (FR-62): paid or refunded, newest first.
+     * Abandoned baskets (expired, cancelled before payment) are not shown.
+     *
+     * @return list<Order>
+     */
+    public function findForCustomer(User $customer): array
+    {
+        /** @var list<Order> $orders */
+        $orders = $this->createQueryBuilder('o')
+            ->where('o.customer = :customer')
+            ->andWhere('o.status IN (:shown)')
+            ->orderBy('o.createdAt', 'DESC')
+            ->setParameter('customer', $customer)
+            ->setParameter('shown', [OrderStatus::Paid, OrderStatus::PartiallyRefunded, OrderStatus::Refunded])
+            ->getQuery()
+            ->getResult();
+
+        return $orders;
     }
 
     /**

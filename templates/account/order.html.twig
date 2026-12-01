@@ -1,0 +1,56 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande {{ order.reference }}{% endblock %}
+
+{% block body %}
+    <nav class="meta" aria-label="Fil d'Ariane"><a href="{{ path('app_account_orders') }}">Mes commandes</a> › {{ order.reference }}</nav>
+    <h1>Commande {{ order.reference }} {{ include('account/_order_status.html.twig') }}</h1>
+    <p class="lead">Passée le {{ order.createdAt|format_datetime('medium', 'short', locale='fr') }}</p>
+
+    {% if order.status.paid %}
+        <p><a class="btn" href="{{ path('app_order_tickets', {reference: order.reference}) }}">Télécharger mes billets (PDF)</a></p>
+    {% endif %}
+
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th scope="col">Spectacle</th><th scope="col">Place</th><th scope="col">Tarif</th><th scope="col">Prix</th><th scope="col">Billet</th></tr>
+            </thead>
+            <tbody>
+                {% for ticket in order.tickets %}
+                    <tr>
+                        <td>{{ ticket.performance.event.title }}<br><span class="meta">{{ ticket.performance.startsAt|format_datetime('medium', 'short', locale='fr') }}</span></td>
+                        <td>{{ ticket.zone.name }} · {{ ticket.performanceSeat ? ticket.performanceSeat.seat.label : 'debout' }}</td>
+                        <td>{{ ticket.tariffLabel }}</td>
+                        <td>{{ (ticket.unitPriceInCents / 100)|format_currency('MAD', locale='fr') }}</td>
+                        <td>
+                            {% if ticket.status.value == 'VALID' %}<span class="badge success">Valable</span>
+                            {% elseif ticket.status.value == 'USED' %}<span class="badge">Utilisé</span>
+                            {% else %}<span class="badge danger">Remboursé</span>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <section class="card" style="margin-top:24px" aria-labelledby="cancel-title">
+        <h2 id="cancel-title" style="margin-top:0">Annuler des billets</h2>
+        {% if cancellable is empty %}
+            <p class="meta">Aucun billet ne peut plus être annulé en ligne. L'annulation est possible jusqu'à {{ deadline_hours }} heures avant la représentation.</p>
+        {% else %}
+            <p>Vous êtes remboursé à 100 % du prix payé. Possible jusqu'à {{ deadline_hours }} heures avant la représentation.</p>
+            <form method="post" action="{{ path('app_account_order_cancel', {reference: order.reference}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('cancel-' ~ order.reference) }}">
+                <fieldset class="standing">
+                    <legend>Billets à annuler</legend>
+                    {% for ticket in cancellable %}
+                        <div><label><input type="checkbox" name="tickets[]" value="{{ ticket.id }}">
+                            {{ ticket.performanceSeat ? 'Place ' ~ ticket.performanceSeat.seat.label : ticket.zone.name ~ ' (debout)' }} · {{ (ticket.unitPriceInCents / 100)|format_currency('MAD', locale='fr') }}</label></div>
+                    {% endfor %}
+                </fieldset>
+                <button class="btn danger" type="submit">Annuler et être remboursé</button>
+            </form>
+        {% endif %}
+    </section>
+{% endblock %}
