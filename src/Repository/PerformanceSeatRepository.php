@@ -55,6 +55,31 @@ class PerformanceSeatRepository extends ServiceEntityRepository
     }
 
     /**
+     * Locks inventory rows by id (ascending order, see lockForHold), e.g. to release refunded seats.
+     *
+     * @param list<int> $ids
+     *
+     * @return list<PerformanceSeat>
+     */
+    public function lockByIds(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        /** @var list<PerformanceSeat> $rows */
+        $rows = $this->createQueryBuilder('ps')
+            ->where('ps.id IN (:ids)')
+            ->orderBy('ps.id', 'ASC')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getResult();
+
+        return $rows;
+    }
+
+    /**
      * Locks the seats still held by an order, to release them.
      *
      * @return list<PerformanceSeat>

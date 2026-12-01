@@ -27,6 +27,8 @@ services:
             - '../src/Exception/'
             - '../src/Service/Sales/HoldRequest.php'
             - '../src/Service/Sales/StandingSelection.php'
+            - '../src/Payment/PaymentResult.php'
+            - '../src/Service/Sales/CancellationReport.php'
             - '../src/Kernel.php'
 
 when@test:
@@ -41,6 +43,7 @@ when@test:
             exclude:
                 - '../src/Service/Sales/HoldRequest.php'
                 - '../src/Service/Sales/StandingSelection.php'
+                - '../src/Service/Sales/CancellationReport.php'
 
         # Frozen, controllable clock: tests move time forward to make holds expire.
         Symfony\Component\Clock\MockClock:

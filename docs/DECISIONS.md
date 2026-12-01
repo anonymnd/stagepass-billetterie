@@ -68,3 +68,18 @@ Identifiers (BR, FR, AD) refer to the specification in [`docs/spec/StagePass-Spe
 - `seat.accessible` became `seat.is_accessible`: `ACCESSIBLE` is a reserved word in MySQL.
 - While Docker is unavailable on the development machine, tests run locally on XAMPP's MariaDB 10.4
   (git-ignored `.env.local`). CI and the delivered stack use MySQL 8.0.
+
+## 2026-12-01 — Payment, cancellation, refunds (level 2)
+
+- **Payment behind a port.** `PaymentGatewayInterface` with a `SimulatedPaymentGateway` driven by test tokens
+  (`tok_declined`, `tok_insufficient_funds`), like real providers' test cards. No card data reaches the application.
+  Cash and card-terminal payments are recorded at the counter without calling the gateway; invitations use `FREE`.
+- **The order row is locked during payment**, so the expiry job and a double click on "Pay" cannot interfere.
+  An expired order is released before any charge is attempted.
+- **A refused payment cancels the order and frees its seats immediately**; the failed attempt stays recorded.
+- **Cancellation policy (BR-10):** customers cancel up to 48 h before the show and get 100 % of the price paid.
+  Administrators may override the deadline (FR-51). Used tickets are never refunded (BR-11).
+- **Invitations** (price 0) are cancelled (`CANCELLED`) without a refund record, since nothing was paid.
+- **Cancelling a performance** stops sales first, then refunds each order in its own transaction: one failure
+  never blocks the others, and running the cancellation again only retries what is left. It runs synchronously
+  for now (a few hundred tickets at most); it can move to Messenger with the e-mail notifications.

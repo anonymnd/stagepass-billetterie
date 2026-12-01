@@ -36,6 +36,7 @@ abstract class SalesTestCase extends KernelTestCase
     protected User $customer;
     protected User $otherCustomer;
     protected User $cashier;
+    protected User $admin;
 
     /** @var array<string, PerformanceSeat> indexed by seat label, e.g. "A-1" */
     protected array $inventory = [];
@@ -71,6 +72,7 @@ abstract class SalesTestCase extends KernelTestCase
         $full = new TariffType('FULL', 'Plein tarif', $both, [User::ROLE_CUSTOMER]);
         $reduced = new TariffType('REDUCED', 'Tarif réduit', $both, [User::ROLE_CUSTOMER]);
         $group = new TariffType('GROUP', 'Groupe', [Channel::BoxOffice], [User::ROLE_CASHIER], 10);
+        $invitation = new TariffType('INVITATION', 'Invitation', [Channel::BoxOffice], [User::ROLE_ADMIN]);
 
         $event = new Event('Concert test', EventCategory::Concert, 'Test.', 120);
         $this->performance = $event->schedule(
@@ -83,6 +85,7 @@ abstract class SalesTestCase extends KernelTestCase
             $this->performance->setPrice($zone, $full, 20000);
             $this->performance->setPrice($zone, $reduced, 15000);
             $this->performance->setPrice($zone, $group, 14000);
+            $this->performance->setPrice($zone, $invitation, 0);
         }
         $this->performance->publish();
 
@@ -90,8 +93,10 @@ abstract class SalesTestCase extends KernelTestCase
         $this->otherCustomer = new User('omar@stagepass.test', 'Omar', 'Tazi');
         $this->cashier = new User('guichet@stagepass.test', 'Rachid', 'Ouali');
         $this->cashier->setRoles([User::ROLE_CASHIER]);
+        $this->admin = new User('admin@stagepass.test', 'Amina', 'Haddad');
+        $this->admin->setRoles([User::ROLE_ADMIN]);
 
-        foreach ([$venue, $full, $reduced, $group, $event, $this->customer, $this->otherCustomer, $this->cashier] as $entity) {
+        foreach ([$venue, $full, $reduced, $group, $invitation, $event, $this->customer, $this->otherCustomer, $this->cashier, $this->admin] as $entity) {
             $this->em->persist($entity);
         }
         foreach ((new PerformanceInventoryFactory())->create($this->performance) as $row) {
