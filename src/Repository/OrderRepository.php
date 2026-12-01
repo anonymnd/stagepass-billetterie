@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Order;
+use App\Entity\Performance;
 use App\Enum\OrderStatus;
+use App\Enum\TicketStatus;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -18,6 +20,29 @@ class OrderRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Order::class);
+    }
+
+    /**
+     * Paid orders that still hold valid tickets for a performance: the ones to refund if it is cancelled.
+     *
+     * @return list<Order>
+     */
+    public function findPaidWithValidTicketsFor(Performance $performance): array
+    {
+        /** @var list<Order> $orders */
+        $orders = $this->createQueryBuilder('o')
+            ->distinct()
+            ->join('o.tickets', 't')
+            ->where('t.performance = :performance')
+            ->andWhere('t.status = :valid')
+            ->andWhere('o.status IN (:paid)')
+            ->setParameter('performance', $performance)
+            ->setParameter('valid', TicketStatus::Valid)
+            ->setParameter('paid', [OrderStatus::Paid, OrderStatus::PartiallyRefunded])
+            ->getQuery()
+            ->getResult();
+
+        return $orders;
     }
 
     /**
