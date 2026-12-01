@@ -32,3 +32,18 @@ Identifiers (BR, FR, AD) refer to the specification in [`docs/spec/StagePass-Spe
 - MySQL 8.0 in Docker, exposed on host port **3307** so it does not clash with a local MySQL/XAMPP on 3306.
 - Quality gates on every push: PHP-CS-Fixer (`@Symfony` + strict types), PHPStan level 6 with the Symfony and Doctrine extensions, PHPUnit split into `unit`, `integration` and `functional` suites.
 - Line endings normalised to LF (`.gitattributes`) because the code runs in Linux containers.
+
+## 2026-12-01 — Domain model (level 1)
+
+- **Amounts are integer centimes** (`amountInCents`, MAD), not `DECIMAL`. Integer arithmetic has no rounding errors and
+  needs no BCMath; formatting to "150,00 MAD" happens only in the views. This refines the data dictionary of the specification.
+- **Venue capacity is derived** from its seats instead of being stored, so it can never disagree with them.
+- **Rich entities:** invariants live in the entities (constructors and state-changing methods throw `DomainException`),
+  not in controllers. Examples: a ticket copies its price (BR-06), a refund cannot exceed the payment (BR-12),
+  a used ticket cannot be refunded (BR-11), a performance needs a price for every zone before publishing (BR-15).
+- **Clock passed as a parameter:** time-dependent methods take `DateTimeImmutable $now` instead of calling `new DateTime()`,
+  so rules such as hold expiry are tested deterministically.
+- The `order` table is named `customer_order` because `ORDER` is a reserved SQL word; the user table is `app_user` for the same reason.
+- **Sales window (BR-07):** a performance is on sale when its status is `ON_SALE` or `SOLD_OUT` and
+  `salesOpenAt <= now < salesCloseAt`. `SOLD_OUT` stays open because a refund or an expired hold can free a seat;
+  seat availability itself is checked on the inventory rows.
