@@ -17,6 +17,9 @@
                 <a class="brand" href="{{ path('app_home') }}">Stage<span>Pass</span></a>
                 <nav class="nav" aria-label="Navigation principale">
                     <a href="{{ path('app_home') }}" {{ app.current_route == 'app_home' ? 'aria-current="page"' }}>Programme</a>
+                    {% if is_granted('ROLE_CASHIER') %}
+                        <a href="{{ path('app_box_office') }}" {{ app.current_route starts with 'app_box_office' ? 'aria-current="page"' }}>Guichet</a>
+                    {% endif %}
                     {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('admin') }}">Administration</a>
                     {% endif %}

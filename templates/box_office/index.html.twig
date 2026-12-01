@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Guichet{% endblock %}
+
+{% block body %}
+    <h1>Guichet</h1>
+    <p class="lead">Vendez sur place à partir du même plan de salle que le site.</p>
+
+    <p><a class="btn secondary" href="{{ path('app_box_office_check') }}">Contrôle des billets à l'entrée</a></p>
+
+    <h2>Représentations en vente</h2>
+    {% if performances is empty %}
+        <p class="meta">Aucune représentation en vente.</p>
+    {% else %}
+        <div class="grid">
+            {% for performance in performances %}
+                <a class="card" style="text-decoration:none;color:inherit" href="{{ path('app_box_office_performance', {id: performance.id}) }}">
+                    <span class="badge">{{ performance.event.category.label }}</span>
+                    <h3>{{ performance.event.title }}</h3>
+                    <p class="meta">{{ performance.startsAt|format_datetime('full', 'short', locale='fr') }}</p>
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

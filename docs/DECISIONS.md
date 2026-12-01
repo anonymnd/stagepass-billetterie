@@ -127,3 +127,15 @@ Identifiers (BR, FR, AD) refer to the specification in [`docs/spec/StagePass-Spe
   the server re-checks the policy anyway.
 - Symfony 7.4 uses **stateless CSRF tokens** validated against the `Origin` header for login; browsers send it
   automatically, scripts must send it explicitly.
+
+## 2026-12-01 — Box office, door control, dashboard (level 3)
+
+- **The box office reuses the online services** (`SeatHoldService` then `CheckoutService`): one inventory, one set of
+  rules (BR-01). A counter sale is held and paid in the same request; it can be linked to a customer account so the
+  tickets also appear in "Mes commandes". Free orders (invitations) are settled as `FREE`.
+- **Door control locks the ticket row** while checking it: two scanners reading the same copied ticket at the same
+  instant cannot both accept it (BR-14). A refused check never consumes the ticket. Doors open 2 hours before the show.
+- **A QR scanner acts as a keyboard**: the control page is a single autofocused field, no camera library needed.
+- **Dashboard figures count only VALID or USED tickets of paid orders**, so revenue is net of refunds and pending
+  baskets never inflate occupancy. Aggregates run in SQL (`GROUP BY`), not PHP loops.
+- **Charts are plain CSS bars** with a text percentage next to each, readable by screen readers, no chart library.

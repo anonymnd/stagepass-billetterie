@@ -2,11 +2,93 @@
 
 {% block page_title %}Tableau de bord{% endblock %}
 
+{% block head_stylesheets %}
+    {{ parent() }}
+    <style>
+        .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); margin-bottom: 24px; }
+        .kpi { border: 1px solid var(--border-color, #e2e8f0); border-radius: 10px; padding: 16px; }
+        .kpi .value { font-size: clamp(1.2rem, 4vw, 1.6rem); font-weight: 700; white-space: nowrap; }
+        .kpi .label { color: var(--text-muted, #64748b); font-size: .85rem; }
+        .bar { height: 12px; border-radius: 6px; background: var(--bs-secondary-bg, #e2e8f0); overflow: hidden; min-width: 60px; }
+        .bar > span { display: block; height: 100%; background: var(--bar, #2563eb); }
+        .dash-grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+        .dash-grid > section { min-width: 0; overflow-x: auto; }
+        table.stats td, table.stats th { padding: 6px 8px; vertical-align: middle; }
+        table.stats .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    </style>
+{% endblock %}
+
+{% macro money(cents) %}{{ (cents / 100)|format_currency('MAD', locale='fr') }}{% endmacro %}
+{% macro bar(rate, color) %}<div class="bar" role="img" aria-label="{{ (rate * 100)|round }} %"><span style="width: {{ min(100, rate * 100)|round(1) }}%; --bar: {{ color|default('#2563eb') }}"></span></div>{% endmacro %}
+{% import _self as ui %}
+
 {% block main %}
-    <p>Bienvenue dans l'administration de StagePass.</p>
-    <ul>
-        <li>Créez un <strong>événement</strong>, puis ses <strong>représentations</strong>.</li>
-        <li>Une représentation se <strong>publie</strong> quand chaque zone a un prix : le plan de salle est alors généré.</li>
-        <li>L'<strong>annulation</strong> d'une représentation rembourse automatiquement tous les billets payés.</li>
-    </ul>
+    <section class="kpis" aria-label="Chiffres clés">
+        <div class="kpi"><div class="value">{{ totals.ticketsSold }}</div><div class="label">billets vendus</div></div>
+        <div class="kpi"><div class="value">{{ ui.money(totals.revenueInCents) }}</div><div class="label">recettes nettes</div></div>
+        <div class="kpi"><div class="value">{{ ui.money(totals.refundedInCents) }}</div><div class="label">remboursés</div></div>
+    </section>
+
+    <h2>Remplissage par représentation</h2>
+    <div class="table-responsive">
+        <table class="table stats">
+            <thead><tr><th>Représentation</th><th>Statut</th><th class="num">Vendus</th><th>Remplissage</th><th class="num">Recettes</th></tr></thead>
+            <tbody>
+                {% for row in occupancy %}
+                    {% set p = row.performance %}
+                    <tr>
+                        <td><a href="?performance={{ p.id }}">{{ p.event.title }}</a><br><small class="text-muted">{{ p.startsAt|format_datetime('medium', 'short', locale='fr') }}</small></td>
+                        <td><small>{{ p.status.value }}</small></td>
+                        <td class="num">{{ row.sold }} / {{ row.capacity }}</td>
+                        <td>{{ ui.bar(row.rate) }} <small>{{ (row.rate * 100)|round }} %</small></td>
+                        <td class="num">{{ ui.money(row.revenueInCents) }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">Aucune représentation publiée.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="dash-grid">
+        {% if selected %}
+            <section>
+                <h2>Par zone · {{ selected.event.title }}</h2>
+                <p class="text-muted">{{ selected.startsAt|format_datetime('medium', 'short', locale='fr') }} — cliquez une représentation pour changer.</p>
+                <table class="table stats">
+                    <thead><tr><th>Zone</th><th class="num">Vendus</th><th>Remplissage</th></tr></thead>
+                    <tbody>
+                        {% for z in zones %}
+                            <tr><td>{{ z.zone }}</td><td class="num">{{ z.sold }} / {{ z.capacity }}</td><td>{{ ui.bar(z.rate, z.color) }} <small>{{ (z.rate * 100)|round }} %</small></td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        {% endif %}
+
+        <section>
+            <h2>Recettes par tarif</h2>
+            {% set max = max(tariffs|map(t => t.revenueInCents)|merge([1])) %}
+            <table class="table stats">
+                <thead><tr><th>Tarif</th><th class="num">Billets</th><th class="num">Recettes</th><th><span class="visually-hidden">Part</span></th></tr></thead>
+                <tbody>
+                    {% for t in tariffs %}
+                        <tr><td>{{ t.tariff }}</td><td class="num">{{ t.tickets }}</td><td class="num">{{ ui.money(t.revenueInCents) }}</td><td>{{ ui.bar(t.revenueInCents / max, '#16a34a') }}</td></tr>
+                    {% else %}
+                        <tr><td colspan="4">Aucune vente.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <h2>Par canal</h2>
+            <table class="table stats">
+                <thead><tr><th>Canal</th><th class="num">Billets</th><th class="num">Recettes</th></tr></thead>
+                <tbody>
+                    {% for c in channels %}
+                        <tr><td>{{ c.channel == 'ONLINE' ? 'En ligne' : 'Guichet' }}</td><td class="num">{{ c.tickets }}</td><td class="num">{{ ui.money(c.revenueInCents) }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
 {% endblock %}

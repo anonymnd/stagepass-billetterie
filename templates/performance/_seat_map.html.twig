@@ -1,0 +1,33 @@
+{# Seat map shared by the public site and the box office. Expects: map (SeatMap), max_tickets. #}
+<section class="booking-map" aria-labelledby="map-title">
+    <h2 id="map-title">Choisissez les places</h2>
+    <ul class="legend">
+        {% for zone in map.zones %}
+            <li><span class="swatch" style="--zone: {{ zone.color }}"></span>{{ zone.name }}
+                {% if zone.lowestPriceInCents is not null %}· dès {{ (zone.lowestPriceInCents / 100)|format_currency('MAD', locale='fr') }}{% endif %}
+                <span class="meta">({{ zone.remaining }} libre{{ zone.remaining > 1 ? 's' }})</span></li>
+        {% endfor %}
+        <li><span class="swatch taken"></span>Indisponible</li>
+        <li><span class="swatch selected"></span>Sélection</li>
+    </ul>
+
+    <div class="stage" aria-hidden="true">Scène</div>
+    <div class="seat-map-scroll">
+        <div class="seat-map" style="aspect-ratio: {{ map.width }} / {{ map.height }}; --map-w: {{ map.width }};" data-seat-map>
+            {% for seat in map.seats %}
+                {% set zone = map.zone(seat.zoneId) %}
+                <button type="button" class="seat{{ seat.accessible ? ' accessible' }}"
+                        style="left: {{ (seat.x / map.width * 100)|round(3) }}%; top: {{ (seat.y / map.height * 100)|round(3) }}%; --zone: {{ zone.color }};"
+                        data-seat-id="{{ seat.id }}" data-zone-id="{{ seat.zoneId }}" data-label="{{ seat.label }}"
+                        aria-pressed="false"
+                        aria-label="Place {{ seat.label }}, {{ zone.name }}{{ seat.accessible ? ', accessible en fauteuil' }}{{ seat.available ? '' : ', indisponible' }}"
+                        {{ seat.available and zone.prices is not empty ? '' : 'disabled' }}></button>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<script type="application/json" id="seat-map-data">{{ {
+    maxTickets: max_tickets,
+    zones: map.zones|map(z => {id: z.id, name: z.name, prices: z.prices|map(p => {code: p.tariffCode, label: p.tariffLabel, amount: p.amountInCents})})
+}|json_encode|raw }}</script>

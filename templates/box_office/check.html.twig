@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Contrôle des billets{% endblock %}
+
+{% block body %}
+    <nav class="meta" aria-label="Fil d'Ariane"><a href="{{ path('app_box_office') }}">Guichet</a> › Contrôle</nav>
+    <h1>Contrôle des billets</h1>
+
+    {% if result %}
+        <div class="check-result {{ result.accepted ? 'ok' : 'ko' }}" role="alert">
+            <p class="check-title">{{ result.accepted ? 'ENTRÉE AUTORISÉE' : 'ENTRÉE REFUSÉE' }}</p>
+            <p>{{ result.message }}</p>
+            {% if result.ticket %}
+                {% set t = result.ticket %}
+                <p><strong>{{ t.performance.event.title }}</strong> · {{ t.zone.name }}{% if t.performanceSeat %} · place {{ t.performanceSeat.seat.label }}{% endif %} · {{ t.tariffLabel }}</p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <form method="post" class="card form-card" style="margin-top:16px">
+        <input type="hidden" name="_token" value="{{ csrf_token('check-ticket') }}">
+        <div class="field">
+            <label for="code">Code du billet</label>
+            <input type="text" id="code" name="code" autocomplete="off" autofocus required
+                   placeholder="Scannez le QR code ou saisissez le code">
+            <p class="help">Un lecteur de QR code se comporte comme un clavier : scannez, la validation est immédiate.</p>
+        </div>
+        <button class="btn block" type="submit">Valider</button>
+    </form>
+{% endblock %}

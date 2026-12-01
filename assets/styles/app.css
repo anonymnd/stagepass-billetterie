@@ -130,3 +130,10 @@ h2 { font-size: 1.35rem; margin: 32px 0 12px; color: var(--navy); }
 @media (max-width: 900px) {
     .booking { grid-template-columns: 1fr; }
 }
+
+/* ---------- Door control ---------- */
+.check-result { border-radius: var(--radius); padding: 20px; color: #fff; }
+.check-result.ok { background: var(--green); }
+.check-result.ko { background: var(--red); }
+.check-result p { margin: 4px 0; }
+.check-title { font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; }

@@ -32,7 +32,8 @@ final class BackOfficeTest extends FunctionalTestCase
         $this->client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'Bienvenue dans l\'administration');
+        self::assertSelectorTextContains('body', 'Remplissage par représentation');
+        self::assertSelectorTextContains('body', 'Recettes par tarif');
     }
 
     /**

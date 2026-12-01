@@ -5,19 +5,14 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\Performance;
-use App\Entity\TariffType;
 use App\Entity\User;
 use App\Enum\Channel;
 use App\Enum\PerformanceStatus;
 use App\Exception\SaleRefusedException;
-use App\Repository\PerformanceSeatRepository;
-use App\Repository\TicketRepository;
 use App\Service\Sales\HoldRequest;
 use App\Service\Sales\SeatHoldService;
-use App\Service\Sales\StandingSelection;
-use App\Service\Sales\TariffPolicy;
-use App\Service\SeatMap\SeatMap;
-use App\Service\SeatMap\SeatMapBuilder;
+use App\Service\Sales\SeatSelectionParser;
+use App\Service\SeatMap\SeatMapProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,10 +27,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class PerformanceController extends AbstractController
 {
     public function __construct(
-        private readonly PerformanceSeatRepository $inventory,
-        private readonly TicketRepository $tickets,
-        private readonly SeatMapBuilder $seatMapBuilder,
-        private readonly TariffPolicy $tariffPolicy,
+        private readonly SeatMapProvider $seatMaps,
+        private readonly SeatSelectionParser $selection,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -47,12 +40,12 @@ final class PerformanceController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $now = $this->clock->now();
+        $user = $this->getUser();
 
         return $this->render('performance/show.html.twig', [
             'performance' => $performance,
-            'map' => $this->seatMap($performance),
-            'on_sale' => $performance->isOnSale($now),
+            'map' => $this->seatMaps->forPerformance($performance, $user instanceof User ? $user : null, Channel::Online),
+            'on_sale' => $performance->isOnSale($this->clock->now()),
             'max_tickets' => SeatHoldService::MAX_ONLINE_TICKETS,
         ]);
     }
@@ -72,8 +65,8 @@ final class PerformanceController extends AbstractController
             $order = $holds->hold(HoldRequest::online(
                 $performance,
                 $customer,
-                $this->seatSelection($request),
-                $this->standingSelection($performance, $request),
+                $this->selection->seats($request),
+                $this->selection->standing($performance, $request),
             ));
         } catch (SaleRefusedException $e) {
             $this->addFlash('error', $e->getMessage());
@@ -82,64 +75,5 @@ final class PerformanceController extends AbstractController
         }
 
         return $this->redirectToRoute('app_checkout', ['reference' => $order->getReference()]);
-    }
-
-    private function seatMap(Performance $performance): SeatMap
-    {
-        $now = $this->clock->now();
-        $standingTaken = [];
-        foreach ($performance->getLayout()->getZones() as $zone) {
-            if ($zone->isStanding()) {
-                $standingTaken[(int) $zone->getId()] = $this->tickets->countTakenInZone($performance, $zone, $now);
-            }
-        }
-
-        $user = $this->getUser();
-        $filter = $user instanceof User
-            ? fn (TariffType $t): bool => $this->tariffPolicy->isAllowed($t, Channel::Online, $user)
-            : static fn (TariffType $t): bool => $t->isAvailableOn(Channel::Online) && $t->isAllowedFor([User::ROLE_CUSTOMER]);
-
-        return $this->seatMapBuilder->build($performance, $this->inventory->findForMap($performance), $standingTaken, $now, $filter);
-    }
-
-    /**
-     * Form field seats[<performanceSeatId>] = <tariff code>.
-     *
-     * @return array<int, string>
-     */
-    private function seatSelection(Request $request): array
-    {
-        $selection = [];
-        foreach ($request->request->all('seats') as $id => $tariffCode) {
-            if (ctype_digit((string) $id) && \is_string($tariffCode) && '' !== $tariffCode) {
-                $selection[(int) $id] = $tariffCode;
-            }
-        }
-
-        return $selection;
-    }
-
-    /**
-     * Form field standing[<zoneId>][<tariff code>] = <quantity>.
-     *
-     * @return list<StandingSelection>
-     */
-    private function standingSelection(Performance $performance, Request $request): array
-    {
-        $selection = [];
-        foreach ($performance->getLayout()->getZones() as $zone) {
-            if (!$zone->isStanding()) {
-                continue;
-            }
-            $quantities = $request->request->all('standing')[(int) $zone->getId()] ?? [];
-            foreach (\is_array($quantities) ? $quantities : [] as $tariffCode => $quantity) {
-                $quantity = (int) $quantity;
-                if ($quantity > 0) {
-                    $selection[] = new StandingSelection($zone, (string) $tariffCode, $quantity);
-                }
-            }
-        }
-
-        return $selection;
     }
 }

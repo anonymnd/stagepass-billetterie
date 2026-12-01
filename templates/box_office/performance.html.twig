@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Guichet · {{ performance.event.title }}{% endblock %}
+
+{% block importmap %}{{ importmap(['app', 'seat-map']) }}{% endblock %}
+
+{% block body %}
+    <nav class="meta" aria-label="Fil d'Ariane"><a href="{{ path('app_box_office') }}">Guichet</a> › {{ performance.event.title }}</nav>
+    <h1>{{ performance.event.title }}</h1>
+    <p class="lead">{{ performance.startsAt|format_datetime('full', 'short', locale='fr') }} · vente au guichet</p>
+
+    {% if not on_sale %}
+        <div class="flash info" role="status">La vente est fermée pour cette représentation.</div>
+    {% else %}
+        <div class="booking">
+            {{ include('performance/_seat_map.html.twig') }}
+
+            <aside class="booking-summary card" aria-labelledby="summary-title">
+                <h2 id="summary-title">Vente</h2>
+                <form method="post" action="{{ path('app_box_office_sell', {id: performance.id}) }}" data-booking-form>
+                    <input type="hidden" name="_token" value="{{ csrf_token('sell-' ~ performance.id) }}">
+                    <ul class="selection" data-selection aria-live="polite"></ul>
+                    <p class="meta" data-empty>Cliquez sur les places à vendre.</p>
+
+                    {{ include('performance/_standing.html.twig') }}
+
+                    <div class="field">
+                        <label for="payment_method">Paiement</label>
+                        <select id="payment_method" name="payment_method">
+                            <option value="CASH">Espèces</option>
+                            <option value="CARD_TERMINAL">Carte (terminal)</option>
+                        </select>
+                        <p class="help">Les invitations (0 MAD) sont enregistrées sans paiement.</p>
+                    </div>
+                    <div class="field">
+                        <label for="customer_email">Compte client (facultatif)</label>
+                        <input type="email" id="customer_email" name="customer_email" autocomplete="off" placeholder="client@exemple.ma">
+                        <p class="help">Les billets apparaîtront aussi dans son espace « Mes commandes ».</p>
+                    </div>
+
+                    <p class="total">Total : <strong data-total>0,00 MAD</strong></p>
+                    <p class="meta" data-limit>Tarif groupe : 10 billets minimum.</p>
+                    <button class="btn block" type="submit" data-submit disabled data-label="Vendre">Vendre</button>
+                </form>
+            </aside>
+        </div>
+    {% endif %}
+{% endblock %}

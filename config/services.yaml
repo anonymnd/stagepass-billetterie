@@ -30,6 +30,7 @@ services:
             - '../src/Service/Sales/HoldRequest.php'
             - '../src/Service/Sales/StandingSelection.php'
             - '../src/Payment/PaymentResult.php'
+            - '../src/Service/Ticket/ValidationResult.php'
             - '../src/Service/Sales/CancellationReport.php'
             - '../src/Kernel.php'
 
@@ -46,6 +47,7 @@ when@test:
                 - '../src/Service/Sales/HoldRequest.php'
                 - '../src/Service/Sales/StandingSelection.php'
                 - '../src/Service/Sales/CancellationReport.php'
+                - '../src/Service/Ticket/ValidationResult.php'
                 - '../src/Service/SeatMap/{SeatMap,SeatView,ZoneView,PriceView}.php'
 
         # Frozen, controllable clock: tests move time forward to make holds expire.

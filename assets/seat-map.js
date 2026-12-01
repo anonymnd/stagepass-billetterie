@@ -35,7 +35,9 @@ if (dataNode && form) {
         empty.hidden = selected.size > 0;
         limitNode.classList.toggle('form-error', count > maxTickets);
         submit.disabled = count === 0 || count > maxTickets;
-        submit.textContent = count > 0 ? `Réserver ${count} billet${count > 1 ? 's' : ''} (10 min pour payer)` : 'Réserver (10 min pour payer)';
+        // Button wording comes from the page (public site: "Réserver ... (10 min pour payer)", box office: "Vendre").
+        const { label = 'Réserver', suffix = '' } = submit.dataset;
+        submit.textContent = count > 0 ? `${label} ${count} billet${count > 1 ? 's' : ''} ${suffix}`.trim() : `${label} ${suffix}`.trim();
     }
 
     function addSeat(button) {
