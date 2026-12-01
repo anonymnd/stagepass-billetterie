@@ -1,0 +1,18 @@
+# Keep the build context small and free of local state and secrets.
+.git
+.github
+.claude
+.idea
+.vscode
+vendor
+var
+node_modules
+public/bundles
+public/assets
+.env.local
+.env.*.local
+.php-cs-fixer.cache
+.phpunit.cache
+docs
+tests
+*.md
