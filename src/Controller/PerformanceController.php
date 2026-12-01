@@ -5,19 +5,14 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\Performance;
-use App\Entity\TariffType;
 use App\Entity\User;
 use App\Enum\Channel;
 use App\Enum\PerformanceStatus;
 use App\Exception\SaleRefusedException;
-use App\Repository\PerformanceSeatRepository;
-use App\Repository\TicketRepository;
 use App\Service\Sales\HoldRequest;
 use App\Service\Sales\SeatHoldService;
 use App\Service\Sales\StandingSelection;
-use App\Service\Sales\TariffPolicy;
-use App\Service\SeatMap\SeatMap;
-use App\Service\SeatMap\SeatMapBuilder;
+use App\Service\SeatMap\SeatMapProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,10 +27,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class PerformanceController extends AbstractController
 {
     public function __construct(
-        private readonly PerformanceSeatRepository $inventory,
-        private readonly TicketRepository $tickets,
-        private readonly SeatMapBuilder $seatMapBuilder,
-        private readonly TariffPolicy $tariffPolicy,
+        private readonly SeatMapProvider $seatMaps,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -51,7 +43,7 @@ final class PerformanceController extends AbstractController
 
         return $this->render('performance/show.html.twig', [
             'performance' => $performance,
-            'map' => $this->seatMap($performance),
+            'map' => $this->seatMaps->forPerformance($performance, $this->getUser() instanceof User ? $this->getUser() : null, Channel::Online),
             'on_sale' => $performance->isOnSale($now),
             'max_tickets' => SeatHoldService::MAX_ONLINE_TICKETS,
         ]);
@@ -82,24 +74,6 @@ final class PerformanceController extends AbstractController
         }
 
         return $this->redirectToRoute('app_checkout', ['reference' => $order->getReference()]);
-    }
-
-    private function seatMap(Performance $performance): SeatMap
-    {
-        $now = $this->clock->now();
-        $standingTaken = [];
-        foreach ($performance->getLayout()->getZones() as $zone) {
-            if ($zone->isStanding()) {
-                $standingTaken[(int) $zone->getId()] = $this->tickets->countTakenInZone($performance, $zone, $now);
-            }
-        }
-
-        $user = $this->getUser();
-        $filter = $user instanceof User
-            ? fn (TariffType $t): bool => $this->tariffPolicy->isAllowed($t, Channel::Online, $user)
-            : static fn (TariffType $t): bool => $t->isAvailableOn(Channel::Online) && $t->isAllowedFor([User::ROLE_CUSTOMER]);
-
-        return $this->seatMapBuilder->build($performance, $this->inventory->findForMap($performance), $standingTaken, $now, $filter);
     }
 
     /**
