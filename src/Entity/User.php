@@ -76,6 +76,22 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->email = $email;
     }
 
+    /** Alias of changeEmail() for forms (property accessor). */
+    public function setEmail(string $email): void
+    {
+        $this->changeEmail($email);
+    }
+
+    public function setFirstName(string $firstName): void
+    {
+        $this->firstName = $firstName;
+    }
+
+    public function setLastName(string $lastName): void
+    {
+        $this->lastName = $lastName;
+    }
+
     public function getUserIdentifier(): string
     {
         return $this->email;
