@@ -147,6 +147,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->createdAt;
     }
 
+    public function __toString(): string
+    {
+        return \sprintf('%s (%s)', $this->getFullName(), $this->email);
+    }
+
     public function eraseCredentials(): void
     {
         // No plain-text credentials are stored on the entity.
