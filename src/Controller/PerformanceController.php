@@ -11,7 +11,7 @@ use App\Enum\PerformanceStatus;
 use App\Exception\SaleRefusedException;
 use App\Service\Sales\HoldRequest;
 use App\Service\Sales\SeatHoldService;
-use App\Service\Sales\StandingSelection;
+use App\Service\Sales\SeatSelectionParser;
 use App\Service\SeatMap\SeatMapProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,6 +28,7 @@ final class PerformanceController extends AbstractController
 {
     public function __construct(
         private readonly SeatMapProvider $seatMaps,
+        private readonly SeatSelectionParser $selection,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -39,12 +40,12 @@ final class PerformanceController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $now = $this->clock->now();
+        $user = $this->getUser();
 
         return $this->render('performance/show.html.twig', [
             'performance' => $performance,
-            'map' => $this->seatMaps->forPerformance($performance, $this->getUser() instanceof User ? $this->getUser() : null, Channel::Online),
-            'on_sale' => $performance->isOnSale($now),
+            'map' => $this->seatMaps->forPerformance($performance, $user instanceof User ? $user : null, Channel::Online),
+            'on_sale' => $performance->isOnSale($this->clock->now()),
             'max_tickets' => SeatHoldService::MAX_ONLINE_TICKETS,
         ]);
     }
@@ -64,8 +65,8 @@ final class PerformanceController extends AbstractController
             $order = $holds->hold(HoldRequest::online(
                 $performance,
                 $customer,
-                $this->seatSelection($request),
-                $this->standingSelection($performance, $request),
+                $this->selection->seats($request),
+                $this->selection->standing($performance, $request),
             ));
         } catch (SaleRefusedException $e) {
             $this->addFlash('error', $e->getMessage());
@@ -74,46 +75,5 @@ final class PerformanceController extends AbstractController
         }
 
         return $this->redirectToRoute('app_checkout', ['reference' => $order->getReference()]);
-    }
-
-    /**
-     * Form field seats[<performanceSeatId>] = <tariff code>.
-     *
-     * @return array<int, string>
-     */
-    private function seatSelection(Request $request): array
-    {
-        $selection = [];
-        foreach ($request->request->all('seats') as $id => $tariffCode) {
-            if (ctype_digit((string) $id) && \is_string($tariffCode) && '' !== $tariffCode) {
-                $selection[(int) $id] = $tariffCode;
-            }
-        }
-
-        return $selection;
-    }
-
-    /**
-     * Form field standing[<zoneId>][<tariff code>] = <quantity>.
-     *
-     * @return list<StandingSelection>
-     */
-    private function standingSelection(Performance $performance, Request $request): array
-    {
-        $selection = [];
-        foreach ($performance->getLayout()->getZones() as $zone) {
-            if (!$zone->isStanding()) {
-                continue;
-            }
-            $quantities = $request->request->all('standing')[(int) $zone->getId()] ?? [];
-            foreach (\is_array($quantities) ? $quantities : [] as $tariffCode => $quantity) {
-                $quantity = (int) $quantity;
-                if ($quantity > 0) {
-                    $selection[] = new StandingSelection($zone, (string) $tariffCode, $quantity);
-                }
-            }
-        }
-
-        return $selection;
     }
 }
