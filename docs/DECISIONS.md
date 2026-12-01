@@ -113,3 +113,17 @@ Identifiers (BR, FR, AD) refer to the specification in [`docs/spec/StagePass-Spe
   which maps to the gateway's test tokens.
 - **`OrderVoter`:** an order is visible to its buyer, the selling cashier or an administrator, and payable only
   by its buyer (online) or its seller (box office). Order URLs use the random reference, never the numeric id.
+
+## 2026-12-01 — Tickets and customer area (level 3)
+
+- **One PDF per order, one ticket per page** (A5 landscape), rendered by dompdf from a Twig template.
+  Only valid tickets are printed; refunded ones disappear from the PDF.
+- **The QR code holds only the ticket's random UUID**: no name, no price, nothing guessable. Door control looks the
+  code up in the database, so a copied ticket is refused after its first scan (BR-14).
+- **SVG QR codes** (endroid/qr-code): no GD extension needed in the container. dompdf runs with remote resources
+  disabled, so a template can never make the server fetch a URL.
+- **Downloads are private:** voter-protected, `Content-Disposition: attachment`, `Cache-Control: private, no-store`.
+- **Self-service cancellation** in "Mes commandes": the form lists only tickets still cancellable under the 48 h rule;
+  the server re-checks the policy anyway.
+- Symfony 7.4 uses **stateless CSRF tokens** validated against the `Origin` header for login; browsers send it
+  automatically, scripts must send it explicitly.
