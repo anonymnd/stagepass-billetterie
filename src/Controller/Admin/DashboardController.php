@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Service\Statistics\StatisticsService;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -19,9 +21,39 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 final class DashboardController extends AbstractDashboardController
 {
+    public function __construct(
+        private readonly StatisticsService $statistics,
+        private readonly RequestStack $requests,
+    ) {
+    }
+
+    /**
+     * Dashboard (FR-70, FR-71): occupancy per performance and zone, revenue per tariff and channel.
+     */
     public function index(): Response
     {
-        return $this->render('admin/dashboard.html.twig');
+        $occupancy = $this->statistics->occupancyByPerformance();
+
+        // Zone detail for the performance picked in the table, or the first one.
+        $selectedId = $this->requests->getCurrentRequest()?->query->getInt('performance');
+        $selected = null;
+        foreach ($occupancy as $row) {
+            if (null === $selected || $row['performance']->getId() === $selectedId) {
+                $selected = $row['performance'];
+            }
+            if ($row['performance']->getId() === $selectedId) {
+                break;
+            }
+        }
+
+        return $this->render('admin/dashboard.html.twig', [
+            'totals' => $this->statistics->totals(),
+            'occupancy' => $occupancy,
+            'selected' => $selected,
+            'zones' => null !== $selected ? $this->statistics->occupancyByZone($selected) : [],
+            'tariffs' => $this->statistics->revenueByTariff(),
+            'channels' => $this->statistics->revenueByChannel(),
+        ]);
     }
 
     public function configureDashboard(): Dashboard
