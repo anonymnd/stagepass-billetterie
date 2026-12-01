@@ -8,5 +8,8 @@
 
     {{ include('checkout/_tickets.html.twig') }}
 
-    <p style="margin-top:24px"><a class="btn secondary" href="{{ path('app_home') }}">Retour au programme</a></p>
+    <p style="margin-top:24px">
+        {% if order.status.paid %}<a class="btn" href="{{ path('app_order_tickets', {reference: order.reference}) }}">Télécharger mes billets (PDF)</a>{% endif %}
+        <a class="btn secondary" href="{{ path('app_account_orders') }}">Mes commandes</a>
+    </p>
 {% endblock %}
