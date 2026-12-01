@@ -35,7 +35,8 @@ class Seat
     #[ORM\Column]
     private int $posY;
 
-    #[ORM\Column]
+    /** "accessible" is a reserved word in MySQL, hence the column name. */
+    #[ORM\Column(name: 'is_accessible')]
     private bool $accessible;
 
     public function __construct(Venue $venue, string $rowLabel, int $number, int $posX, int $posY, bool $accessible = false)
