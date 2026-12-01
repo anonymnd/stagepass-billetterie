@@ -13,6 +13,7 @@ use App\Enum\PaymentStatus;
 use App\Enum\TicketStatus;
 use App\Exception\CancellationNotAllowedException;
 use App\Exception\PaymentFailedException;
+use App\Message\SyncOrderToSpreadsheet;
 use App\Payment\PaymentGatewayInterface;
 use App\Repository\PerformanceSeatRepository;
 use Doctrine\DBAL\LockMode;
@@ -20,6 +21,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Throwable;
 
 /**
@@ -37,6 +39,7 @@ final class RefundService
         private readonly PaymentGatewayInterface $gateway,
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
+        private readonly MessageBusInterface $bus,
     ) {
     }
 
@@ -79,6 +82,7 @@ final class RefundService
             }
 
             $order->refreshRefundStatus();
+            $this->bus->dispatch(new SyncOrderToSpreadsheet((int) $order->getId()));
             $this->entityManager->flush();
             $connection->commit();
         } catch (Throwable $e) {

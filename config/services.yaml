@@ -34,6 +34,15 @@ services:
             - '../src/Service/Sales/CancellationReport.php'
             - '../src/Kernel.php'
 
+    App\Integration\Sheets\GoogleServiceAccountAuth:
+        arguments:
+            $credentialsPath: '%env(resolve:GOOGLE_APPLICATION_CREDENTIALS)%'
+
+    App\Integration\Sheets\GoogleSheetsClient:
+        arguments:
+            $spreadsheetId: '%env(GOOGLE_SHEETS_SPREADSHEET_ID)%'
+            $sheetName: '%env(GOOGLE_SHEETS_SHEET_NAME)%'
+
 when@test:
     services:
         _defaults:
