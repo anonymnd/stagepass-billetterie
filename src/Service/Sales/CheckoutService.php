@@ -14,12 +14,14 @@ use App\Exception\InvalidSelectionException;
 use App\Exception\OrderAccessDeniedException;
 use App\Exception\OrderExpiredException;
 use App\Exception\PaymentFailedException;
+use App\Message\SyncOrderToSpreadsheet;
 use App\Payment\PaymentGatewayInterface;
 use App\Repository\PerformanceSeatRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Throwable;
 
 /**
@@ -37,6 +39,7 @@ final class CheckoutService
         private readonly PaymentGatewayInterface $gateway,
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
+        private readonly MessageBusInterface $bus,
     ) {
     }
 
@@ -85,6 +88,8 @@ final class CheckoutService
             foreach ($heldSeats as $row) {
                 $row->sell($order);
             }
+            // Same connection, same transaction: the sync message exists only if the sale is committed (AD-03).
+            $this->bus->dispatch(new SyncOrderToSpreadsheet((int) $order->getId()));
             $this->entityManager->flush();
             $connection->commit();
         } catch (OrderExpiredException|PaymentFailedException $refusal) {
