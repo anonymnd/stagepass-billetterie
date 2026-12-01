@@ -12,7 +12,6 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use DomainException;
 use InvalidArgumentException;
-use LogicException;
 
 /**
  * One dated occurrence of an event, with its own layout, prices and seat inventory.
@@ -193,8 +192,11 @@ class Performance
      */
     public function isOnSale(DateTimeImmutable $now): bool
     {
-        // TODO(human): implement the sales-window rule.
-        throw new LogicException('Not implemented yet.');
+        // SOLD_OUT still counts as open: a refund or an expired hold can free a seat during the window.
+        $statusAllowsSales = PerformanceStatus::OnSale === $this->status || PerformanceStatus::SoldOut === $this->status;
+
+        // Opening is inclusive, closing exclusive: at salesCloseAt the box office stops selling.
+        return $statusAllowsSales && $now >= $this->salesOpenAt && $now < $this->salesCloseAt;
     }
 
     public function __toString(): string

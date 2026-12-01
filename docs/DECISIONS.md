@@ -44,3 +44,6 @@ Identifiers (BR, FR, AD) refer to the specification in [`docs/spec/StagePass-Spe
 - **Clock passed as a parameter:** time-dependent methods take `DateTimeImmutable $now` instead of calling `new DateTime()`,
   so rules such as hold expiry are tested deterministically.
 - The `order` table is named `customer_order` because `ORDER` is a reserved SQL word; the user table is `app_user` for the same reason.
+- **Sales window (BR-07):** a performance is on sale when its status is `ON_SALE` or `SOLD_OUT` and
+  `salesOpenAt <= now < salesCloseAt`. `SOLD_OUT` stays open because a refund or an expired hold can free a seat;
+  seat availability itself is checked on the inventory rows.
