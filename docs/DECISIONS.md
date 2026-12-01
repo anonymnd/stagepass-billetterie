@@ -155,3 +155,18 @@ Identifiers (BR, FR, AD) refer to the specification in [`docs/spec/StagePass-Spe
 - The worker needs `SKIP LOCKED` (MySQL 8 / MariaDB 10.6+): it cannot run on the XAMPP MariaDB 10.4 used locally while
   Docker is down. Dispatch inside the transaction was verified end to end locally (a web purchase queues exactly one
   message); the handler and the Google adapter are covered by integration and contract tests.
+
+## 2026-12-01 — Delivery with Docker (level 5)
+
+- **One Dockerfile, two targets**: `app` (PHP 8.3-FPM with the application baked in, OPcache without timestamp
+  checks) and `web` (nginx with only `public/`). The same `app` image runs the web app, the init job, the Messenger
+  worker and the scheduler.
+- **A one-shot `init` service** runs the migrations, then loads the demo data only when the database is empty;
+  every other service waits for it with `service_completed_successfully`. Restarting the stack never reloads or
+  duplicates data.
+- **Containers run as `www-data`**, the same user as PHP-FPM, so cache files written by CLI commands stay readable.
+- **Prod mode in the containers**, with dev dependencies installed only so the init job can load the fixtures.
+- **The scheduler is a small shell loop** (`app:holds:release` every minute) rather than cron inside a container:
+  one process per container, logs on stdout.
+- **CI builds and smoke-tests the whole stack** on every push, which is the "clean machine" test of INSTALL.md.
+  Verified locally as well from a fresh `git clone` into an empty folder with an empty volume.
