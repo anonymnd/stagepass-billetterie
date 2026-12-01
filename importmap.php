@@ -18,4 +18,8 @@ return [
         'path' => './assets/app.js',
         'entrypoint' => true,
     ],
+    'seat-map' => [
+        'path' => './assets/seat-map.js',
+        'entrypoint' => true,
+    ],
 ];

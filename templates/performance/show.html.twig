@@ -1,0 +1,95 @@
+{% extends 'base.html.twig' %}
+
+{% set event = performance.event %}
+
+{% block title %}{{ event.title }}{% endblock %}
+
+{% block importmap %}{{ importmap(['app', 'seat-map']) }}{% endblock %}
+
+{% block body %}
+    <nav class="meta" aria-label="Fil d'Ariane"><a href="{{ path('app_home') }}">Programme</a> › {{ event.title }}</nav>
+
+    <header class="event-header">
+        <span class="badge">{{ event.category.label }}</span>
+        <h1>{{ event.title }}</h1>
+        <p class="lead">
+            <time datetime="{{ performance.startsAt|date('c') }}">{{ performance.startsAt|format_datetime('full', 'short', locale='fr') }}</time>
+            · {{ event.durationMinutes }} min · {{ performance.layout.name }}
+        </p>
+        <p>{{ event.description }}</p>
+    </header>
+
+    {% if performance.status.value == 'CANCELLED' %}
+        <div class="flash error" role="alert">Cette représentation est annulée. Les billets achetés sont remboursés automatiquement.</div>
+    {% elseif not on_sale %}
+        <div class="flash info" role="status">La vente en ligne n'est pas ouverte pour cette représentation.</div>
+    {% else %}
+        <div class="booking">
+            <section class="booking-map" aria-labelledby="map-title">
+                <h2 id="map-title">Choisissez vos places</h2>
+                <ul class="legend">
+                    {% for zone in map.zones %}
+                        <li><span class="swatch" style="--zone: {{ zone.color }}"></span>{{ zone.name }}
+                            {% if zone.lowestPriceInCents is not null %}· dès {{ (zone.lowestPriceInCents / 100)|format_currency('MAD', locale='fr') }}{% endif %}
+                            <span class="meta">({{ zone.remaining }} libre{{ zone.remaining > 1 ? 's' }})</span></li>
+                    {% endfor %}
+                    <li><span class="swatch taken"></span>Indisponible</li>
+                    <li><span class="swatch selected"></span>Votre sélection</li>
+                </ul>
+
+                <div class="stage" aria-hidden="true">Scène</div>
+                <div class="seat-map-scroll">
+                    <div class="seat-map" style="aspect-ratio: {{ map.width }} / {{ map.height }}; --map-w: {{ map.width }};" data-seat-map>
+                        {% for seat in map.seats %}
+                            {% set zone = map.zone(seat.zoneId) %}
+                            <button type="button" class="seat{{ seat.accessible ? ' accessible' }}"
+                                    style="left: {{ (seat.x / map.width * 100)|round(3) }}%; top: {{ (seat.y / map.height * 100)|round(3) }}%; --zone: {{ zone.color }};"
+                                    data-seat-id="{{ seat.id }}" data-zone-id="{{ seat.zoneId }}" data-label="{{ seat.label }}"
+                                    aria-pressed="false"
+                                    aria-label="Place {{ seat.label }}, {{ zone.name }}{{ seat.accessible ? ', accessible en fauteuil' }}{{ seat.available ? '' : ', indisponible' }}"
+                                    {{ seat.available and zone.prices is not empty ? '' : 'disabled' }}></button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+
+            <aside class="booking-summary card" aria-labelledby="summary-title">
+                <h2 id="summary-title">Votre sélection</h2>
+                {% if app.user %}
+                    <form method="post" action="{{ path('app_performance_hold', {id: performance.id}) }}" data-booking-form>
+                        <input type="hidden" name="_token" value="{{ csrf_token('hold-' ~ performance.id) }}">
+                        <ul class="selection" data-selection aria-live="polite"></ul>
+                        <p class="meta" data-empty>Cliquez sur une place du plan pour la sélectionner.</p>
+
+                        {% for zone in map.zones|filter(z => z.standing and z.prices is not empty) %}
+                            <fieldset class="standing">
+                                <legend>{{ zone.name }} (debout, {{ zone.remaining }} place{{ zone.remaining > 1 ? 's' }} restante{{ zone.remaining > 1 ? 's' }})</legend>
+                                {% for price in zone.prices %}
+                                    <div class="field inline">
+                                        <label for="standing-{{ zone.id }}-{{ price.tariffCode }}">{{ price.tariffLabel }} · {{ (price.amountInCents / 100)|format_currency('MAD', locale='fr') }}</label>
+                                        <input type="number" min="0" max="{{ min(zone.remaining, max_tickets) }}" value="0" inputmode="numeric"
+                                               id="standing-{{ zone.id }}-{{ price.tariffCode }}" name="standing[{{ zone.id }}][{{ price.tariffCode }}]"
+                                               data-standing data-price="{{ price.amountInCents }}">
+                                    </div>
+                                {% endfor %}
+                            </fieldset>
+                        {% endfor %}
+
+                        <p class="total">Total : <strong data-total>0,00 MAD</strong></p>
+                        <p class="meta" data-limit>Au plus {{ max_tickets }} billets par commande.</p>
+                        <button class="btn block" type="submit" data-submit disabled>Réserver (10 min pour payer)</button>
+                    </form>
+                {% else %}
+                    <p>Connectez-vous pour réserver vos places.</p>
+                    <a class="btn block" href="{{ path('app_login', {_target_path: app.request.uri}) }}">Se connecter</a>
+                    <p class="meta" style="margin-top:12px">Pas de compte ? <a href="{{ path('app_register') }}">Créer un compte</a></p>
+                {% endif %}
+            </aside>
+        </div>
+
+        <script type="application/json" id="seat-map-data">{{ {
+            maxTickets: max_tickets,
+            zones: map.zones|map(z => {id: z.id, name: z.name, prices: z.prices|map(p => {code: p.tariffCode, label: p.tariffLabel, amount: p.amountInCents})})
+        }|json_encode|raw }}</script>
+    {% endif %}
+{% endblock %}

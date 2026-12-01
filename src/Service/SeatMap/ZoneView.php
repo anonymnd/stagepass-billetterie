@@ -7,7 +7,7 @@ namespace App\Service\SeatMap;
 final readonly class ZoneView
 {
     /**
-     * @param list<PriceView> $prices tariffs the current buyer may choose, cheapest first
+     * @param list<PriceView> $prices tariffs the current buyer may choose, highest price first
      */
     public function __construct(
         public int $id,

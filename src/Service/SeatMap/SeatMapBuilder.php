@@ -79,7 +79,8 @@ final class SeatMapBuilder
             $performance->getPrices()->toArray(),
             static fn (Price $p): bool => $p->getZone() === $zone && $tariffFilter($p->getTariffType()),
         ));
-        usort($prices, static fn (Price $a, Price $b): int => $a->getAmountInCents() <=> $b->getAmountInCents());
+        // Highest first: the full price is pre-selected; reduced tariffs are a deliberate choice (proof checked at the door).
+        usort($prices, static fn (Price $a, Price $b): int => $b->getAmountInCents() <=> $a->getAmountInCents());
 
         return array_map(
             static fn (Price $p): PriceView => new PriceView($p->getTariffType()->getCode(), $p->getTariffType()->getLabel(), $p->getAmountInCents()),
