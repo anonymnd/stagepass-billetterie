@@ -47,3 +47,24 @@ Identifiers (BR, FR, AD) refer to the specification in [`docs/spec/StagePass-Spe
 - **Sales window (BR-07):** a performance is on sale when its status is `ON_SALE` or `SOLD_OUT` and
   `salesOpenAt <= now < salesCloseAt`. `SOLD_OUT` stays open because a refund or an expired hold can free a seat;
   seat availability itself is checked on the inventory rows.
+
+## 2026-12-01 — Seat holds (level 2)
+
+- **Pessimistic locking for holds.** `SeatHoldService` locks the requested `performance_seat` rows with
+  `SELECT ... FOR UPDATE`, always in ascending id order (no deadlock between two overlapping baskets).
+  The unique key `(performance_id, seat_id)` and the `version` column stay as second and third lines of defence.
+  Proven by `ConcurrentHoldTest`: a seat locked by another transaction is never sold twice (AC-01).
+- **All or nothing.** Every rule (sales window, quantity, tariffs, availability, standing capacity) is checked
+  before anything is modified. A refusal leaves no partial hold.
+- **Explicit transactions instead of `wrapInTransaction()`**, which closes the EntityManager on any exception,
+  including expected refusals. Lock timeouts and deadlocks are retried once, then reported as `SeatsBusyException`.
+- **Standing zones** have no rows to lock: the hold locks the performance row to serialise capacity checks (BR-05).
+- **Expired holds** are treated as available as soon as they expire (lazy check), and `app:holds:release`
+  cleans them up every minute so the seat map and statistics stay accurate (BR-03).
+- **Order references** are random (`SP-2026-7KQ4XM`) instead of sequential: no counter row to lock under
+  concurrent sales, no leak of sales volume, no ambiguous characters (0/O, 1/I/L).
+- **One time zone for every process** (`App\Kernel::TIMEZONE = Africa/Casablanca`). DATETIME columns have no zone;
+  a PHP/clock mismatch made held seats look expired. Found by the integration tests.
+- `seat.accessible` became `seat.is_accessible`: `ACCESSIBLE` is a reserved word in MySQL.
+- While Docker is unavailable on the development machine, tests run locally on XAMPP's MariaDB 10.4
+  (git-ignored `.env.local`). CI and the delivered stack use MySQL 8.0.
