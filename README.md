@@ -4,184 +4,120 @@
 
 **Billetterie en ligne et guichet pour une salle de spectacle de 400 places**
 
-![Symfony](https://img.shields.io/badge/Symfony-7.4-000000?logo=symfony&logoColor=white)
+![Symfony](https://img.shields.io/badge/Symfony-7.4_LTS-000000?logo=symfony&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
-![Doctrine](https://img.shields.io/badge/Doctrine-ORM-FC6A31)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Status](https://img.shields.io/badge/statut-en%20cours-orange)
+![CI](https://github.com/anonymnd/stagepass-billetterie/actions/workflows/ci.yaml/badge.svg)
 
-*Projet réalisé dans le cadre du PFE Challenge EMC — Sujet 1 : Billetterie d'une salle de spectacle.*
+*PFE Challenge EMC — **Sujet 1 : Billetterie d'une salle de spectacle***
 
 </div>
 
 ---
 
-## 📌 Le problème
+## En bref
 
-Une salle de 400 places accueille concerts, pièces de théâtre et conférences.
-Aujourd'hui, les billets se vendent au guichet et par téléphone, avec un suivi papier.
-
-Conséquences :
-
-- des **places vendues deux fois** ;
-- **aucune vision** du remplissage ni des recettes ;
-- aucun canal de vente en ligne.
-
-## 🎯 La solution
-
-**StagePass** est une billetterie unique, utilisée à la fois par le public (en ligne) et par le guichet (sur place).
-Une seule source de vérité : chaque place n'existe qu'une fois par représentation, quel que soit le canal de vente.
-
-| Pour qui | Ce que StagePass apporte |
-|---|---|
-| **Client** | Choisir ses places sur un plan de salle, payer, télécharger son billet avec QR code. |
-| **Guichetier** | Vendre sur place avec le même plan, aux tarifs autorisés (réduit, groupe, invitation…). |
-| **Administrateur** | Décrire la salle, programmer les événements, suivre ventes, recettes et remplissage. |
-| **Direction** | Consulter les ventes dans une feuille Google Sheets mise à jour automatiquement. |
-
----
-
-## 🧭 Périmètre fonctionnel
-
-### Niveau 1 — Modéliser
-- Description de la salle : places numérotées, regroupées en zones et catégories.
-- Configurations de salle **réutilisables** d'un événement à l'autre.
-- Événements avec une ou plusieurs **représentations**.
-- Grilles de **tarifs** : plein, réduit, groupe, invitation.
-- Migrations Doctrine, données de démonstration réalistes, back-office.
-
-### Niveau 2 — Faire respecter les règles
-- **Une place = une vente par représentation**, même quand deux clients achètent à la même seconde.
-- **Réservation temporaire** d'une place pendant la finalisation de l'achat, avec expiration.
-- **Annulation** de commande et **remboursement**.
-- Tests automatisés sur chacune de ces règles, concurrence comprise.
-
-### Niveau 3 — En faire un produit
-- Comptes et rôles : `ROLE_CUSTOMER`, `ROLE_CASHIER`, `ROLE_ADMIN`.
-- Parcours d'achat complet avec **plan de salle interactif**.
-- **Billet PDF** téléchargeable avec QR code.
-- **Tableau de bord** : remplissage par représentation et par zone, recettes par tarif.
-
-### Niveau 4 — S'ouvrir au monde
-- Synchronisation des ventes vers **Google Sheets** (API officielle, compte de service), sans intervention manuelle.
-
-### Niveau 5 — Livrer
-- `docker compose up` lance l'application complète : PHP/Symfony, serveur web, MySQL.
-- Migrations et données de démonstration appliquées en une commande.
-- Guide pas à pas dans `INSTALL.md`.
-
----
-
-## 🏗️ Architecture envisagée
-
-```mermaid
-flowchart LR
-    Client([Client web]) --> App
-    Guichet([Guichetier]) --> App
-    Admin([Administrateur]) --> App
-
-    subgraph App[Application Symfony 7.4]
-        UI[Twig + Stimulus/Turbo] --> Ctrl[Contrôleurs]
-        Ctrl --> Svc[Services métier<br/>Réservation · Commande · Remboursement]
-        Svc --> Repo[Repositories Doctrine]
-        Svc --> Msg[Messenger<br/>tâches asynchrones]
-    end
-
-    Repo --> DB[(MySQL 8)]
-    Msg --> Sheets[[Google Sheets API]]
-```
-
-**Principes directeurs**
-
-- **Logique métier dans des services**, pas dans les contrôleurs : les règles se testent sans HTTP.
-- **L'intégrité est garantie par la base**, pas seulement par le code : contrainte d'unicité `(représentation, place)` sur les billets et transactions MySQL. Un double achat simultané échoue proprement au lieu de créer un doublon.
-- **Prix figé à la vente** : un billet conserve le prix payé, même si le tarif change ensuite.
-- **Intégrations externes découplées** : la synchronisation Google Sheets passe par Symfony Messenger. Une panne de l'API ne bloque jamais une vente.
-
-## 🗂️ Aperçu du domaine
-
-Premier jet, affiné dans `docs/MODELE.md` au fil du projet.
-
-```mermaid
-erDiagram
-    VENUE ||--o{ SEAT : contient
-    VENUE ||--o{ LAYOUT : "propose"
-    LAYOUT ||--o{ ZONE : "découpe en"
-    ZONE ||--o{ SEAT : regroupe
-    EVENT ||--|{ PERFORMANCE : "se joue en"
-    PERFORMANCE }o--|| LAYOUT : utilise
-    PERFORMANCE ||--o{ PRICE : "propose"
-    ORDER ||--|{ TICKET : contient
-    TICKET }o--|| SEAT : occupe
-    TICKET }o--|| PERFORMANCE : "pour"
-    USER ||--o{ ORDER : passe
-```
-
----
-
-## 🛠️ Stack technique
-
-| Couche | Choix |
-|---|---|
-| Backend | Symfony 7.4, PHP 8.2+ |
-| Base de données | MySQL 8, Doctrine ORM, Doctrine Migrations |
-| Front | Twig, Stimulus, Turbo |
-| Données de démo | DoctrineFixturesBundle |
-| Tests | PHPUnit |
-| Asynchrone | Symfony Messenger |
-| Billets | Génération PDF + QR code |
-| Intégration | Google Sheets API |
-| Livraison | Docker Compose |
-
----
-
-## 📁 Structure du dépôt
-
-```text
-stagepass-billetterie/
-├── README.md          # Ce document
-├── INSTALL.md         # Guide d'installation (niveau 5)
-├── .env.example       # Variables nécessaires, sans secret
-├── docs/
-│   ├── MODELE.md      # Modèle de données et choix de conception
-│   └── DECISIONS.md   # Journal daté des décisions et « Questions à trancher »
-├── src/               # Code Symfony
-├── migrations/        # Migrations Doctrine
-└── tests/             # Tests automatisés
-```
-
----
-
-## 🚦 Avancement
-
-| Niveau | Thème | Statut |
-|---|---|---|
-| 1 | Modéliser | ⏳ À venir |
-| 2 | Faire respecter les règles | ⏳ À venir |
-| 3 | En faire un produit | ⏳ À venir |
-| 4 | S'ouvrir au monde | ⏳ À venir |
-| 5 | Livrer | ⏳ À venir |
-
-**Ce qui fonctionne :** rien encore. Le dépôt vient d'être créé.
-**Prochaine étape :** squelette Symfony 7.4 et modèle de données.
-
----
-
-## 🚀 Lancer le projet
-
-Les instructions arrivent avec le niveau 5. Cible :
+Une salle de 400 places vendait ses billets au guichet et par téléphone, sur papier : des places vendues deux fois et
+aucune vision des recettes. **StagePass** est une billetterie unique, utilisée par le public (en ligne) et par le
+guichet, avec **un seul inventaire de places** : une place ne peut être vendue qu'une fois, même quand deux personnes
+cliquent au même instant.
 
 ```bash
 git clone https://github.com/anonymnd/stagepass-billetterie.git
 cd stagepass-billetterie
-docker compose up -d
+docker compose up -d          # puis http://localhost:8080 — mot de passe des comptes de démo : stagepass
 ```
 
----
+Guide complet : **[INSTALL.md](INSTALL.md)** (prérequis, comptes de démo, visite guidée, dépannage).
 
-## 🤖 Usage de l'IA
+## Niveaux atteints
 
-Ce projet est développé avec l'aide d'outils d'IA.
-Chaque proposition est relue, testée et corrigée si besoin avant d'être commitée.
-Les traces d'usage sont conservées pour être partagées avec le rendu.
+| Niveau | Thème | Statut | Ce qui le prouve |
+|---|---|---|---|
+| 1 | Modéliser | ✅ | 14 entités, migrations, ~270 commandes de démo réalistes, back-office EasyAdmin |
+| 2 | Faire respecter les règles | ✅ | Verrous de lignes MySQL, réservation temporaire, paiement, annulation et remboursement, test de concurrence réel |
+| 3 | En faire un produit | ✅ | Comptes et rôles, plan de salle interactif, billets PDF avec QR code, guichet, contrôle à l'entrée, tableau de bord |
+| 4 | S'ouvrir au monde | ✅ | Synchronisation Google Sheets asynchrone et idempotente (désactivée par défaut, voir [docs/GOOGLE_SHEETS.md](docs/GOOGLE_SHEETS.md)) |
+| 5 | Livrer | ✅ | `docker compose up -d` installe tout ; la CI reconstruit et teste la pile complète à chaque push |
+
+## Ce qui fonctionne
+
+**Public et clients**
+- Programme, page de représentation avec **plan de salle interactif** (accessible au clavier, utilisable sur mobile), zones debout.
+- Réservation des places **10 minutes**, compte à rebours, paiement simulé (accepté, refusé, provision insuffisante).
+- Billets **PDF**, un par page, avec **QR code** ; espace « Mes commandes » ; **annulation en libre-service** jusqu'à 48 h avant (remboursement à 100 %).
+
+**Guichet** (`/guichet`)
+- Vente sur le même plan et le même inventaire, espèces ou terminal, tarif groupe (10 billets minimum), rattachement à un compte client.
+- **Contrôle à l'entrée** : un billet n'est accepté qu'une fois, pour sa représentation uniquement.
+
+**Administration** (`/admin`)
+- **Tableau de bord** : billets vendus, recettes nettes, remplissage par représentation et par zone, recettes par tarif et par canal.
+- Événements, utilisateurs et rôles ; **publication** d'une représentation (génère son inventaire) ; **annulation** qui rembourse automatiquement tous les acheteurs.
+
+**Règles métier garanties** (extraits, liste complète dans la [spécification](docs/spec/StagePass-Specification.pdf))
+- Une place est vendue une seule fois par représentation, même en concurrence (`SELECT … FOR UPDATE` + clé unique + version).
+- Le prix d'un billet vendu ne change jamais (prix copié à la vente).
+- Un paiement refusé libère les places immédiatement ; une réservation expirée n'est jamais encaissée.
+- Le total remboursé ne dépasse jamais le montant payé ; un billet utilisé n'est jamais remboursé.
+- Invitations réservées aux administrateurs ; tarif groupe réservé au guichet.
+
+## Ce qui reste à faire
+
+- Envoi des billets et des notifications d'annulation **par e-mail** (les billets sont aujourd'hui téléchargés).
+- Création d'une représentation et édition des plans de salle **depuis le back-office** (aujourd'hui par les données de démo).
+- Lecteur de QR code par **caméra** au contrôle (aujourd'hui un lecteur « clavier » ou la saisie du code).
+- Remboursement d'une représentation annulée en **tâche de fond** (aujourd'hui synchrone, suffisant pour 400 places).
+- Connexion réelle à un projet Google Cloud : le code et les tests sont prêts, il manque une clé de compte de service.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Visitor([Client / guichetier / admin]) --> Web[nginx]
+    Web --> App[Symfony 7.4<br/>PHP-FPM]
+    App --> DB[(MySQL 8)]
+    App -- message dans la même transaction --> Queue[(messenger_messages)]
+    Queue --> Worker[Worker Messenger] --> Sheets[[Google Sheets API]]
+    Scheduler[Scheduler] -- libère les réservations expirées --> DB
+```
+
+- **Monolithe Symfony en couches** : contrôleurs minces, règles dans les **entités** (invariants) et des **services**
+  testables sans HTTP (`SeatHoldService`, `CheckoutService`, `RefundService`, `CancellationPolicy`…).
+- **Inventaire par représentation** (`PerformanceSeat`) : toute la concurrence se joue sur ces lignes.
+- **Ports et adaptateurs** pour l'extérieur : `PaymentGatewayInterface` (paiement simulé), `SpreadsheetClientInterface` (Google Sheets).
+- **Outbox transactionnelle** : le message de synchronisation est écrit dans la transaction de la vente.
+
+Détails : [docs/MODELE.md](docs/MODELE.md) (modèle de données) · [docs/DECISIONS.md](docs/DECISIONS.md) (journal daté des décisions,
+réponses aux « Questions à trancher ») · [docs/spec/StagePass-Specification.pdf](docs/spec/StagePass-Specification.pdf) (cahier des charges, diagrammes UML).
+
+## Qualité
+
+| Outil | Résultat |
+|---|---|
+| PHPUnit | **144 tests** : unitaires (entités, politiques), intégration sur base réelle (dont un test de concurrence à deux connexions), fonctionnels HTTP |
+| PHPStan | niveau 6, extensions Symfony et Doctrine, 0 erreur |
+| PHP-CS-Fixer | `@Symfony` + `declare(strict_types=1)` partout |
+| GitHub Actions | qualité + tests sur MySQL 8, puis construction et test de fumée de la pile Docker complète |
+
+```bash
+composer qa      # coding standard, PHPStan, PHPUnit
+```
+
+## Organisation du travail
+
+- Une branche par fonctionnalité, fusionnée dans `main` avec `--no-ff` : l'historique se lit fonctionnalité par fonctionnalité.
+- Messages de commit au format *Conventional Commits*, référencés aux exigences (`BR-01`, `FR-30`…) de la spécification.
+- Aucune réécriture d'historique sur `main`.
+
+## Stack
+
+Symfony 7.4 LTS · PHP 8.3 (8.2+) · MySQL 8 · Doctrine ORM 3 et Migrations · Twig + AssetMapper (sans build front) ·
+EasyAdmin · Messenger · dompdf + endroid/qr-code · Docker Compose (nginx, PHP-FPM, MySQL, worker, scheduler).
+
+## Usage de l'IA
+
+Ce projet a été développé avec l'assistance d'un agent de code IA (Claude Code). Chaque proposition a été relue,
+testée et corrigée avant d'être commitée ; plusieurs erreurs de l'IA ont été détectées par les tests et la CI
+(voir [docs/ai/LISEZMOI.md](docs/ai/LISEZMOI.md)). Les traces d'usage sont jointes au rendu.
