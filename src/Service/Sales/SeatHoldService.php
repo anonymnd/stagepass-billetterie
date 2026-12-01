@@ -12,15 +12,19 @@ use App\Entity\Zone;
 use App\Enum\Channel;
 use App\Exception\InvalidSelectionException;
 use App\Exception\SalesClosedException;
+use App\Exception\SeatsBusyException;
 use App\Exception\SeatUnavailableException;
 use App\Repository\PerformanceSeatRepository;
 use App\Repository\TariffTypeRepository;
 use App\Repository\TicketRepository;
 use DateTimeImmutable;
+use Doctrine\DBAL\Exception\DeadlockException;
+use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Throwable;
 
 /**
  * Holds seats for a buyer: the heart of BR-01 / BR-02 (a seat is sold once, even under concurrent requests).
@@ -28,12 +32,16 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Everything happens in one transaction. The requested inventory rows are locked with SELECT ... FOR UPDATE,
  * so a second buyer asking for the same seat waits for the first transaction, then sees the seat as HELD and
  * gets a SeatUnavailableException. Either every requested seat is held, or none is.
+ *
+ * Every rule is checked before anything is modified, so a refusal leaves the unit of work clean.
  */
 final class SeatHoldService
 {
     /** FR-35: an online order holds at most 10 tickets. */
     public const MAX_ONLINE_TICKETS = 10;
     public const MAX_BOX_OFFICE_TICKETS = 100;
+
+    private const ATTEMPTS = 2;
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -50,52 +58,90 @@ final class SeatHoldService
     ) {
     }
 
+    /**
+     * @throws SalesClosedException|SeatUnavailableException|SeatsBusyException|InvalidSelectionException
+     */
     public function hold(HoldRequest $request): Order
     {
-        return $this->entityManager->wrapInTransaction(function () use ($request): Order {
-            $now = $this->clock->now();
-            $performance = $request->performance;
-
-            if (!$performance->isOnSale($now)) {
-                throw new SalesClosedException();
-            }
-            $this->assertQuantity($request);
-
-            $tariffs = $this->resolveTariffs($request);
-            $rows = $this->lockSeats($request, $now);
-
-            $order = new Order(
-                $this->references->generate(),
-                $request->channel,
-                $request->customer,
-                Channel::BoxOffice === $request->channel ? $request->actor : null,
-                $now,
-                $now->modify(\sprintf('+%d seconds', $this->holdSeconds($request->channel))),
-            );
-            $holdUntil = $order->getExpiresAt() ?? $now;
-
-            foreach ($rows as $row) {
-                $tariff = $tariffs[$request->seats[(int) $row->getId()]];
-                $row->hold($order, $holdUntil, $now);
-                $order->addTicket($this->priceFor($row->getZone(), $tariff, $request), $row);
-            }
-
-            if ([] !== $request->standing) {
-                // Standing zones have no rows to lock: lock the performance row to serialise capacity checks (BR-05).
-                $this->entityManager->lock($performance, LockMode::PESSIMISTIC_WRITE);
-                foreach ($request->standing as $selection) {
-                    $this->assertStandingCapacity($selection, $request, $now);
-                    for ($i = 0; $i < $selection->quantity; ++$i) {
-                        $order->addTicket($this->priceFor($selection->zone, $tariffs[$selection->tariffCode], $request), null);
-                    }
+        for ($attempt = 1;; ++$attempt) {
+            try {
+                return $this->holdInTransaction($request);
+            } catch (LockWaitTimeoutException|DeadlockException $e) {
+                // The specification says: retry once, then report (sequence "two buyers, one seat").
+                if ($attempt >= self::ATTEMPTS) {
+                    throw new SeatsBusyException($e);
                 }
             }
+        }
+    }
 
-            $this->entityManager->persist($order);
-            $this->entityManager->flush();
+    private function holdInTransaction(HoldRequest $request): Order
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+
+        try {
+            $order = $this->doHold($request);
+            $connection->commit();
 
             return $order;
-        });
+        } catch (Throwable $e) {
+            $connection->rollBack();
+            throw $e;
+        }
+    }
+
+    private function doHold(HoldRequest $request): Order
+    {
+        $now = $this->clock->now();
+        $performance = $request->performance;
+
+        // 1. Checks that need no lock.
+        if (!$performance->isOnSale($now)) {
+            throw new SalesClosedException();
+        }
+        $this->assertQuantity($request);
+        $tariffs = $this->resolveTariffs($request);
+
+        // 2. Lock, then check availability. Nothing has been modified yet.
+        $rows = $this->lockAvailableSeats($request, $now);
+        if ([] !== $request->standing) {
+            // Standing zones have no rows to lock: lock the performance row to serialise capacity checks (BR-05).
+            $this->entityManager->lock($performance, LockMode::PESSIMISTIC_WRITE);
+            foreach ($request->standing as $selection) {
+                $this->assertStandingCapacity($selection, $request, $now);
+            }
+        }
+        $prices = $this->resolvePrices($request, $rows, $tariffs);
+
+        // 3. Every rule passed: modify.
+        $order = new Order(
+            $this->references->generate(),
+            $request->channel,
+            $request->customer,
+            Channel::BoxOffice === $request->channel ? $request->actor : null,
+            $now,
+            $now->modify(\sprintf('+%d seconds', $this->holdSeconds($request->channel))),
+        );
+        $holdUntil = $order->getExpiresAt() ?? $now;
+
+        foreach ($rows as $row) {
+            if (null !== $row->getOrder()) {
+                $row->release(); // expired hold of another order: free it before taking it over
+            }
+            $row->hold($order, $holdUntil, $now);
+            $order->addTicket($prices['seat'][(int) $row->getId()], $row);
+        }
+        foreach ($request->standing as $i => $selection) {
+            for ($n = 0; $n < $selection->quantity; ++$n) {
+                $order->addTicket($prices['standing'][$i], null);
+            }
+        }
+
+        $this->entityManager->persist($order);
+        $this->entityManager->flush();
+
+        return $order;
     }
 
     private function assertQuantity(HoldRequest $request): void
@@ -132,7 +178,7 @@ final class SeatHoldService
     /**
      * @return list<PerformanceSeat>
      */
-    private function lockSeats(HoldRequest $request, DateTimeImmutable $now): array
+    private function lockAvailableSeats(HoldRequest $request, DateTimeImmutable $now): array
     {
         $ids = array_map('intval', array_keys($request->seats));
         $rows = $this->seats->lockForHold($request->performance, $ids);
@@ -141,19 +187,17 @@ final class SeatHoldService
             throw new InvalidSelectionException('Une des places demandées n\'existe pas pour cette représentation.');
         }
 
+        // The lock read the current database row; refresh in case the entity was already in memory with stale data.
+        foreach ($rows as $row) {
+            $this->entityManager->refresh($row);
+        }
+
         $taken = array_values(array_map(
             static fn (PerformanceSeat $row): string => $row->getSeat()->getLabel(),
             array_filter($rows, static fn (PerformanceSeat $row): bool => !$row->isAvailableAt($now)),
         ));
         if ([] !== $taken) {
             throw new SeatUnavailableException($taken);
-        }
-
-        // A seat whose hold expired still points to its old order: free it before taking it over.
-        foreach ($rows as $row) {
-            if (null !== $row->getOrder()) {
-                $row->release();
-            }
         }
 
         return $rows;
@@ -167,6 +211,26 @@ final class SeatHoldService
         if ($selection->quantity > $left) {
             throw new SeatUnavailableException([\sprintf('%s (%d place(s) restante(s))', $selection->zone->getName(), max(0, $left))]);
         }
+    }
+
+    /**
+     * @param list<PerformanceSeat>     $rows
+     * @param array<string, TariffType> $tariffs
+     *
+     * @return array{seat: array<int, Price>, standing: array<int, Price>}
+     */
+    private function resolvePrices(HoldRequest $request, array $rows, array $tariffs): array
+    {
+        $prices = ['seat' => [], 'standing' => []];
+        foreach ($rows as $row) {
+            $id = (int) $row->getId();
+            $prices['seat'][$id] = $this->priceFor($row->getZone(), $tariffs[$request->seats[$id]], $request);
+        }
+        foreach ($request->standing as $i => $selection) {
+            $prices['standing'][$i] = $this->priceFor($selection->zone, $tariffs[$selection->tariffCode], $request);
+        }
+
+        return $prices;
     }
 
     private function priceFor(Zone $zone, TariffType $tariff, HoldRequest $request): Price

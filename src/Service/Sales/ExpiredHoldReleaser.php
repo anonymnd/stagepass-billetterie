@@ -12,6 +12,7 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Throwable;
 
 /**
  * Releases the seats of pending orders whose hold has expired and marks those orders EXPIRED (BR-03).
@@ -52,10 +53,15 @@ final class ExpiredHoldReleaser
      */
     private function expire(Order $order): bool
     {
-        return $this->entityManager->wrapInTransaction(function () use ($order): bool {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+
+        try {
             // Re-read under lock: the buyer may have paid between the query and now.
             $this->entityManager->refresh($order, LockMode::PESSIMISTIC_WRITE);
             if (OrderStatus::Pending !== $order->getStatus() || !$order->isExpiredAt($this->clock->now())) {
+                $connection->commit();
+
                 return false;
             }
 
@@ -64,10 +70,16 @@ final class ExpiredHoldReleaser
             }
             $order->expire();
             $this->entityManager->flush();
+            $connection->commit();
+        } catch (Throwable $e) {
+            $connection->rollBack();
+            $this->logger->error('Could not release an expired hold.', ['order' => $order->getReference(), 'exception' => $e]);
 
-            $this->logger->info('Hold expired, seats released.', ['order' => $order->getReference()]);
+            return false;
+        }
 
-            return true;
-        });
+        $this->logger->info('Hold expired, seats released.', ['order' => $order->getReference()]);
+
+        return true;
     }
 }
