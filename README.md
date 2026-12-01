@@ -35,7 +35,7 @@ Guide complet : **[INSTALL.md](INSTALL.md)** (prérequis, comptes de démo, visi
 
 | Niveau | Thème | Statut | Ce qui le prouve |
 |---|---|---|---|
-| 1 | Modéliser | ✅ | 15 entités, migrations, ~270 commandes de démo réalistes, back-office EasyAdmin |
+| 1 | Modéliser | ✅ | 14 entités, migrations, ~270 commandes de démo réalistes, back-office EasyAdmin |
 | 2 | Faire respecter les règles | ✅ | Verrous de lignes MySQL, réservation temporaire, paiement, annulation et remboursement, test de concurrence réel |
 | 3 | En faire un produit | ✅ | Comptes et rôles, plan de salle interactif, billets PDF avec QR code, guichet, contrôle à l'entrée, tableau de bord |
 | 4 | S'ouvrir au monde | ✅ | Synchronisation Google Sheets asynchrone et idempotente (désactivée par défaut, voir [docs/GOOGLE_SHEETS.md](docs/GOOGLE_SHEETS.md)) |
