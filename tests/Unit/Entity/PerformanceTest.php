@@ -113,6 +113,23 @@ final class PerformanceTest extends TestCase
         yield 'after closing' => ['2026-12-12 20:15', true, false];
     }
 
+    public function testAPerformanceIsCompletedOnlyAfterItEnds(): void
+    {
+        $this->priceFor($this->orchestra);
+        $this->priceFor($this->pit, 8000);
+        $this->performance->publish();
+
+        // Starts 20:30 and lasts 120 minutes: ends at 22:30.
+        try {
+            $this->performance->complete(new DateTimeImmutable('2026-12-12 22:29'));
+            self::fail('Completed before the end.');
+        } catch (DomainException) {
+        }
+
+        $this->performance->complete(new DateTimeImmutable('2026-12-12 22:30'));
+        self::assertSame(PerformanceStatus::Done, $this->performance->getStatus());
+    }
+
     public function testACancelledPerformanceIsNotOnSale(): void
     {
         $this->priceFor($this->orchestra);

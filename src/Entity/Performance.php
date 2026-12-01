@@ -188,6 +188,26 @@ class Performance
     }
 
     /**
+     * Marks the performance as played. Called by the scheduler once it has ended.
+     */
+    public function complete(DateTimeImmutable $now): void
+    {
+        if (PerformanceStatus::Draft === $this->status || $this->status->isFinal()) {
+            throw new DomainException(\sprintf('A performance in status %s cannot be completed.', $this->status->value));
+        }
+        if ($now < $this->getEndsAt()) {
+            throw new DomainException('A performance cannot be completed before it ends.');
+        }
+
+        $this->status = PerformanceStatus::Done;
+    }
+
+    public function getEndsAt(): DateTimeImmutable
+    {
+        return $this->startsAt->modify(\sprintf('+%d minutes', $this->event->getDurationMinutes()));
+    }
+
+    /**
      * Whether tickets can be sold at the given instant (BR-07).
      */
     public function isOnSale(DateTimeImmutable $now): bool
