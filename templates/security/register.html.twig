@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Créer un compte{% endblock %}
+
+{% block body %}
+    <div class="card form-card">
+        <h1>Créer un compte</h1>
+        <p class="lead">Achetez vos billets en ligne et retrouvez-les à tout moment.</p>
+
+        {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+            {% for field in [form.firstName, form.lastName, form.email, form.plainPassword] %}
+                <div class="field">
+                    {{ form_label(field) }}
+                    {{ form_widget(field) }}
+                    {{ form_help(field) }}
+                    {{ form_errors(field) }}
+                </div>
+            {% endfor %}
+            <button class="btn block" type="submit">Créer mon compte</button>
+        {{ form_end(form) }}
+
+        <p class="meta" style="margin-top:16px">Déjà inscrit ? <a href="{{ path('app_login') }}">Se connecter</a></p>
+    </div>
+{% endblock %}
