@@ -23,17 +23,25 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            form_login:
+                login_path: app_login
+                check_path: app_login
+                enable_csrf: true
+                default_target_path: app_home
+                use_referer: true
+            logout:
+                path: app_logout
+                target: app_home
+            # Security measures (specification 12.2): 5 failed logins per minute per username and IP.
+            login_throttling:
+                max_attempts: 5
+                interval: '1 minute'
 
-            # Activate different ways to authenticate:
-            # https://symfony.com/doc/current/security.html#the-firewall
-
-            # https://symfony.com/doc/current/security/impersonating_user.html
-            # switch_user: true
-
-    # Note: Only the *first* matching rule is applied
+    # Permission matrix (specification 12.1). Only the *first* matching rule is applied.
     access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
+        - { path: ^/admin, roles: ROLE_ADMIN }
+        - { path: ^/guichet, roles: ROLE_CASHIER }
+        - { path: ^/compte, roles: ROLE_CUSTOMER }
 
 when@test:
     security:
