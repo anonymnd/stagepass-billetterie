@@ -83,3 +83,18 @@ Identifiers (BR, FR, AD) refer to the specification in [`docs/spec/StagePass-Spe
 - **Cancelling a performance** stops sales first, then refunds each order in its own transaction: one failure
   never blocks the others, and running the cancellation again only retries what is left. It runs synchronously
   for now (a few hundred tickets at most); it can move to Messenger with the e-mail notifications.
+
+## 2026-12-01 — Accounts and back office (levels 1 and 3)
+
+- **EasyAdmin for the back office** rather than hand-written CRUD screens: standard, secure, quick to deliver.
+  It never bypasses the domain. Performances are **published** and **cancelled** through actions that call
+  `PerformancePublisher` (inventory generation) and `PerformanceCancellationService` (mass refund).
+  Orders, tariffs, the venue and layouts are **read-only**: they change only through business services.
+  Users are never deleted, so their orders stay traceable.
+- **Registration uses a DTO** (`Form\Model\Registration`): the plain password never touches the entity.
+  Passwords need 10+ characters and are checked against known breaches (`NotCompromisedPassword`, which sends
+  only the first 5 characters of the SHA-1 hash, k-anonymity; disabled in tests).
+- **Login:** CSRF token, 5 attempts per minute (RateLimiter), access rules by path *and* `#[IsGranted]` on the
+  back office (defence in depth).
+- **Front end without a build step:** AssetMapper and plain CSS with design tokens, mobile first, visible focus,
+  skip link. The interface is in French; code, commits and documentation in English.

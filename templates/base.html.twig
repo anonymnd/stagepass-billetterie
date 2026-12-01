@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Billetterie{% endblock %} · StagePass</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>🎭</text></svg>">
+        {% block stylesheets %}{% endblock %}
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body>
+        <a class="visually-hidden" href="#content">Aller au contenu</a>
+        <header class="site-header">
+            <div class="container">
+                <a class="brand" href="{{ path('app_home') }}">Stage<span>Pass</span></a>
+                <nav class="nav" aria-label="Navigation principale">
+                    <a href="{{ path('app_home') }}" {{ app.current_route == 'app_home' ? 'aria-current="page"' }}>Programme</a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('admin') }}">Administration</a>
+                    {% endif %}
+                    {% if app.user %}
+                        <span class="user">{{ app.user.firstName }}</span>
+                        <a href="{{ path('app_logout') }}">Déconnexion</a>
+                    {% else %}
+                        <a href="{{ path('app_login') }}" {{ app.current_route == 'app_login' ? 'aria-current="page"' }}>Connexion</a>
+                        <a href="{{ path('app_register') }}" {{ app.current_route == 'app_register' ? 'aria-current="page"' }}>Créer un compte</a>
+                    {% endif %}
+                </nav>
+            </div>
+        </header>
+
+        <main id="content">
+            <div class="container">
+                {% for type, messages in app.flashes %}
+                    {% for message in messages %}
+                        <div class="flash {{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message }}</div>
+                    {% endfor %}
+                {% endfor %}
+
+                {% block body %}{% endblock %}
+            </div>
+        </main>
+
+        <footer class="site-footer">
+            <div class="container">StagePass · Théâtre de 400 places · Agadir</div>
+        </footer>
+    </body>
+</html>

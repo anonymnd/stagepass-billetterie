@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Programme{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <h1>Le programme de la saison</h1>
+        <p>Concerts, théâtre et conférences. Choisissez votre place sur le plan de salle.</p>
+    </section>
+
+    {% if performances is empty %}
+        <p class="lead">Aucune représentation à venir pour le moment.</p>
+    {% else %}
+        <div class="grid">
+            {% for performance in performances %}
+                {% set event = performance.event %}
+                <article class="card">
+                    <span class="badge">{{ event.category.label }}</span>
+                    <h3>{{ event.title }}</h3>
+                    <p class="meta">
+                        <time datetime="{{ performance.startsAt|date('c') }}">{{ performance.startsAt|format_datetime('full', 'short', locale='fr') }}</time>
+                        · {{ event.durationMinutes }} min
+                    </p>
+                    {% if performance.status.value == 'CANCELLED' %}
+                        <span class="badge danger">Annulée</span>
+                    {% elseif performance.status.value == 'SOLD_OUT' %}
+                        <span class="badge warning">Complet</span>
+                    {% else %}
+                        <span class="badge success">Billets en vente</span>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

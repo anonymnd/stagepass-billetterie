@@ -25,6 +25,7 @@ services:
             - '../src/Entity/'
             - '../src/Enum/'
             - '../src/Exception/'
+            - '../src/Form/Model/'
             - '../src/Service/Sales/HoldRequest.php'
             - '../src/Service/Sales/StandingSelection.php'
             - '../src/Payment/PaymentResult.php'

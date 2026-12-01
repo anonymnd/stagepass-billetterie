@@ -12,6 +12,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use InvalidArgumentException;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * An artistic production (concert, play, conference) that can be performed several times.
@@ -25,6 +26,8 @@ class Event
     private ?int $id = null;
 
     #[ORM\Column(length: 200)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 200)]
     private string $title;
 
     #[ORM\Column(length: 20, enumType: EventCategory::class)]
@@ -34,9 +37,11 @@ class Event
     private string $description;
 
     #[ORM\Column]
+    #[Assert\Positive]
     private int $durationMinutes;
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Url(requireTld: true)]
     private ?string $posterUrl = null;
 
     /** @var Collection<int, Performance> */
@@ -80,6 +85,29 @@ class Event
     public function getDurationMinutes(): int
     {
         return $this->durationMinutes;
+    }
+
+    public function setTitle(string $title): void
+    {
+        $this->title = $title;
+    }
+
+    public function setCategory(EventCategory $category): void
+    {
+        $this->category = $category;
+    }
+
+    public function setDescription(string $description): void
+    {
+        $this->description = $description;
+    }
+
+    public function setDurationMinutes(int $durationMinutes): void
+    {
+        if ($durationMinutes < 1) {
+            throw new InvalidArgumentException('An event lasts at least one minute.');
+        }
+        $this->durationMinutes = $durationMinutes;
     }
 
     public function getPosterUrl(): ?string
