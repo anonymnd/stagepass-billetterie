@@ -139,3 +139,19 @@ Identifiers (BR, FR, AD) refer to the specification in [`docs/spec/StagePass-Spe
 - **Dashboard figures count only VALID or USED tickets of paid orders**, so revenue is net of refunds and pending
   baskets never inflate occupancy. Aggregates run in SQL (`GROUP BY`), not PHP loops.
 - **Charts are plain CSS bars** with a text percentage next to each, readable by screen readers, no chart library.
+
+## 2026-12-01 — Google Sheets synchronisation (level 4)
+
+- **Messenger's Doctrine transport is the transactional outbox.** The sync message is inserted on the sale's own
+  connection, inside its transaction: it exists if and only if the sale is committed. This replaces the separate
+  `SyncOutbox` entity of the specification; retries and the `failed` queue come from Messenger.
+- **One row per ticket, keyed by ticket code**: replays and refunds update rows in place (FR-81).
+- **Plain REST instead of `google/apiclient`** (about 300 MB of generated code for every Google API): a signed JWT
+  (RS256, `openssl_sign`) obtains a service-account token, cached for its lifetime; Sheets calls go through Symfony
+  HttpClient. Fewer dependencies, fully testable with `MockHttpClient`.
+- **Off by default.** Without a Google project the application works and only logs the rows; the key file is read
+  only when the integration is enabled. The key lives outside the repository (`GOOGLE_APPLICATION_CREDENTIALS`).
+- **A single worker** consumes the queue, so two appends of the same new ticket cannot race.
+- The worker needs `SKIP LOCKED` (MySQL 8 / MariaDB 10.6+): it cannot run on the XAMPP MariaDB 10.4 used locally while
+  Docker is down. Dispatch inside the transaction was verified end to end locally (a web purchase queues exactly one
+  message); the handler and the Google adapter are covered by integration and contract tests.
