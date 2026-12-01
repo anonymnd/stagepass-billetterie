@@ -6,7 +6,6 @@ namespace App\Entity;
 
 use App\Enum\Channel;
 use App\Enum\OrderStatus;
-use App\Enum\TicketStatus;
 use App\Repository\OrderRepository;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -224,7 +223,7 @@ class Order
             throw new DomainException('Only a paid order can be refunded.');
         }
 
-        $refunded = $this->tickets->filter(static fn (Ticket $t): bool => TicketStatus::Refunded === $t->getStatus())->count();
+        $refunded = $this->tickets->filter(static fn (Ticket $t): bool => $t->isWithdrawn())->count();
         if (0 === $refunded) {
             return;
         }

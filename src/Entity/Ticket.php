@@ -158,4 +158,24 @@ class Ticket
         }
         $this->status = TicketStatus::Refunded;
     }
+
+    /**
+     * Cancels a ticket that cost nothing (invitation): nothing to refund, but the seat is freed.
+     */
+    public function cancelFree(): void
+    {
+        if (TicketStatus::Valid !== $this->status) {
+            throw new DomainException(\sprintf('Ticket is %s and cannot be cancelled.', $this->status->value));
+        }
+        if (0 !== $this->unitPriceInCents) {
+            throw new DomainException('A paid ticket is refunded, not cancelled.');
+        }
+        $this->status = TicketStatus::Cancelled;
+    }
+
+    /** Whether the ticket no longer gives access (refunded or cancelled). */
+    public function isWithdrawn(): bool
+    {
+        return TicketStatus::Refunded === $this->status || TicketStatus::Cancelled === $this->status;
+    }
 }
