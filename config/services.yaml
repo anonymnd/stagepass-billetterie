@@ -29,5 +29,22 @@ services:
             - '../src/Service/Sales/StandingSelection.php'
             - '../src/Kernel.php'
 
-    # add more service definitions when explicit configuration is needed
-    # please note that last definitions always *replace* previous ones
+when@test:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+            public: true # integration tests fetch application services from the container
+
+        App\Service\:
+            resource: '../src/Service/'
+            exclude:
+                - '../src/Service/Sales/HoldRequest.php'
+                - '../src/Service/Sales/StandingSelection.php'
+
+        # Frozen, controllable clock: tests move time forward to make holds expire.
+        Symfony\Component\Clock\MockClock:
+            arguments: ['2026-12-01 18:00:00', 'Africa/Casablanca'] # same zone as App\Kernel::TIMEZONE
+            public: true
+        Psr\Clock\ClockInterface: '@Symfony\Component\Clock\MockClock'
+        Symfony\Component\Clock\ClockInterface: '@Symfony\Component\Clock\MockClock'
