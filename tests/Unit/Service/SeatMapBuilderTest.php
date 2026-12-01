@@ -67,7 +67,7 @@ final class SeatMapBuilderTest extends TestCase
 
         $map = $this->build(new DateTimeImmutable('2026-12-01 18:00'), [], $customerOnline);
 
-        $codes = array_map(static fn ($p): string => $p->tariffCode, $map->zone(1)?->prices ?? []);
+        $codes = array_map(static fn ($p): string => $p->tariffCode, $map->zone(1)->prices ?? []);
         self::assertSame(['FULL'], $codes, 'The free invitation tariff is never offered online.');
         self::assertSame(20000, $map->zone(1)?->lowestPriceInCents());
     }
