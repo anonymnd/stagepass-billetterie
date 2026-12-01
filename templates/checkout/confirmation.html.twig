@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande {{ order.reference }}{% endblock %}
+
+{% block body %}
+    <h1>Merci, votre commande est confirmée</h1>
+    <p class="lead">Référence <strong>{{ order.reference }}</strong> · payée le {{ order.paidAt ? order.paidAt|format_datetime('medium', 'short', locale='fr') : '' }}</p>
+
+    {{ include('checkout/_tickets.html.twig') }}
+
+    <p style="margin-top:24px"><a class="btn secondary" href="{{ path('app_home') }}">Retour au programme</a></p>
+{% endblock %}

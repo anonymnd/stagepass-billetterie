@@ -1,0 +1,21 @@
+<div class="table-wrap">
+    <table class="table">
+        <caption class="visually-hidden">Billets de la commande {{ order.reference }}</caption>
+        <thead>
+            <tr><th scope="col">Représentation</th><th scope="col">Place</th><th scope="col">Tarif</th><th scope="col">Prix</th></tr>
+        </thead>
+        <tbody>
+            {% for ticket in order.tickets %}
+                <tr>
+                    <td>{{ ticket.performance.event.title }}<br><span class="meta">{{ ticket.performance.startsAt|format_datetime('medium', 'short', locale='fr') }}</span></td>
+                    <td>{{ ticket.zone.name }}{% if ticket.performanceSeat %} · {{ ticket.performanceSeat.seat.label }}{% else %} · debout{% endif %}</td>
+                    <td>{{ ticket.tariffLabel }}</td>
+                    <td>{{ (ticket.unitPriceInCents / 100)|format_currency('MAD', locale='fr') }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr><th scope="row" colspan="3">Total</th><td><strong>{{ (order.totalInCents / 100)|format_currency('MAD', locale='fr') }}</strong></td></tr>
+        </tfoot>
+    </table>
+</div>
