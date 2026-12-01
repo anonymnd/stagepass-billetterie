@@ -43,7 +43,6 @@ final class ResyncSpreadsheetCommand extends Command
         $orders = 0;
         $rows = [];
         foreach ($query->toIterable() as $order) {
-            \assert($order instanceof Order);
             array_push($rows, ...$this->mapper->rowsFor($order));
             if (0 === ++$orders % self::BATCH) {
                 $this->spreadsheet->upsertRows($rows);
