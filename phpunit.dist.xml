@@ -46,5 +46,7 @@
     </source>
 
     <extensions>
+        <!-- Wraps every test in a transaction rolled back afterwards: tests never see each other's data. -->
+        <bootstrap class="DAMA\DoctrineTestBundle\PHPUnit\PHPUnitExtension"/>
     </extensions>
 </phpunit>
