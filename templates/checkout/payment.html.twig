@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Paiement{% endblock %}
+
+{% block body %}
+    <h1>Paiement de la commande {{ order.reference }}</h1>
+    <p class="lead">
+        Vos places sont réservées pendant
+        <strong><span data-countdown="{{ seconds_left }}" role="timer" aria-live="off">{{ (seconds_left // 60) }}:{{ '%02d'|format(seconds_left % 60) }}</span></strong>.
+        Passé ce délai, elles sont remises en vente.
+    </p>
+
+    {{ include('checkout/_tickets.html.twig') }}
+
+    <div class="card form-card" style="margin-top:24px">
+        <h2 style="margin-top:0">Paiement par carte</h2>
+        <p class="flash info">Paiement simulé : aucune carte n'est débitée. Choisissez le résultat à simuler.</p>
+        <form method="post" action="{{ path('app_checkout_pay', {reference: order.reference}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('pay-' ~ order.reference) }}">
+            <fieldset class="standing">
+                <legend>Résultat de la banque</legend>
+                {% for token, label in outcomes %}
+                    <div><label><input type="radio" name="payment_token" value="{{ token }}" {{ loop.first ? 'checked' }}> {{ label }}</label></div>
+                {% endfor %}
+            </fieldset>
+            <button class="btn block" type="submit">Payer {{ (order.totalInCents / 100)|format_currency('MAD', locale='fr') }}</button>
+        </form>
+    </div>
+
+    <script>
+        // Countdown display only: the server enforces the hold expiry (BR-04).
+        (() => {
+            const node = document.querySelector('[data-countdown]');
+            let left = parseInt(node.dataset.countdown, 10);
+            const tick = () => {
+                left = Math.max(0, left - 1);
+                node.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+                if (left === 0) { clearInterval(timer); node.closest('p').classList.add('form-error'); }
+            };
+            const timer = setInterval(tick, 1000);
+        })();
+    </script>
+{% endblock %}

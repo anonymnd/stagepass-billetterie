@@ -98,3 +98,18 @@ Identifiers (BR, FR, AD) refer to the specification in [`docs/spec/StagePass-Spe
   back office (defence in depth).
 - **Front end without a build step:** AssetMapper and plain CSS with design tokens, mobile first, visible focus,
   skip link. The interface is in French; code, commits and documentation in English.
+
+## 2026-12-01 — Seat map and online checkout (level 3)
+
+- **Seat map as HTML buttons** absolutely positioned from each seat's coordinates (not a canvas): every seat is
+  focusable, has an accessible name ("Place E-7, Orchestre, indisponible") and native keyboard support.
+  Only the map scrolls horizontally on phones, never the page.
+- **Read model for the map** (`SeatMapBuilder` → `SeatMap`): availability (an expired hold is free again) and
+  tariff filtering are computed once, unit-tested, and the template only displays.
+- **Progressive enhancement:** a small ES module (no framework) handles selection, total and the 10-ticket limit;
+  the server re-checks everything through `SeatHoldService`.
+- **Full price is pre-selected**; reduced tariffs are a deliberate choice (proof checked at the door).
+- **Simulated card payment:** the buyer picks the outcome to simulate (accepted, declined, insufficient funds),
+  which maps to the gateway's test tokens.
+- **`OrderVoter`:** an order is visible to its buyer, the selling cashier or an administrator, and payable only
+  by its buyer (online) or its seller (box office). Order URLs use the random reference, never the numeric id.

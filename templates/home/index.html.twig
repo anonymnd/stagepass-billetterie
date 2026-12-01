@@ -16,7 +16,7 @@
                 {% set event = performance.event %}
                 <article class="card">
                     <span class="badge">{{ event.category.label }}</span>
-                    <h3>{{ event.title }}</h3>
+                    <h3><a href="{{ path('app_performance', {id: performance.id}) }}">{{ event.title }}</a></h3>
                     <p class="meta">
                         <time datetime="{{ performance.startsAt|date('c') }}">{{ performance.startsAt|format_datetime('full', 'short', locale='fr') }}</time>
                         · {{ event.durationMinutes }} min

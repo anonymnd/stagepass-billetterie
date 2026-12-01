@@ -23,6 +23,28 @@ class PerformanceSeatRepository extends ServiceEntityRepository
     }
 
     /**
+     * Inventory of a performance with seats and zones, in one query, for the seat map (no lock: read only).
+     *
+     * @return list<PerformanceSeat>
+     */
+    public function findForMap(Performance $performance): array
+    {
+        /** @var list<PerformanceSeat> $rows */
+        $rows = $this->createQueryBuilder('ps')
+            ->addSelect('s', 'z')
+            ->join('ps.seat', 's')
+            ->join('ps.zone', 'z')
+            ->where('ps.performance = :performance')
+            ->orderBy('s.rowLabel', 'ASC')
+            ->addOrderBy('s.number', 'ASC')
+            ->setParameter('performance', $performance)
+            ->getQuery()
+            ->getResult();
+
+        return $rows;
+    }
+
+    /**
      * Loads and locks (SELECT ... FOR UPDATE) the requested inventory rows of one performance.
      * Must run inside a transaction. Rows are locked in ascending id order so that two buyers
      * selecting overlapping seats always lock in the same order and cannot deadlock.
