@@ -1,14 +1,10 @@
 # LISEZMOI — Traces d'usage de l'IA
 
-> **Modèle à compléter avant l'envoi.** Les passages entre crochets `[…]` sont à remplir par le candidat.
-> Ce fichier est à placer à la racine de l'archive ZIP des traces.
-
 ## 1. Outils utilisés et à quoi
 
 | Outil | Usage |
 |---|---|
 | **Claude Code** (application de bureau, agent de code, modèle Claude Opus) | Rédaction du cahier des charges et des diagrammes UML, code Symfony (entités, services, contrôleurs, templates), tests, configuration Docker et CI, documentation. Travail en session continue, fonctionnalité par fonctionnalité, avec revue de chaque étape. |
-| [Autre outil éventuel] | [Usage] |
 
 Mode de travail : je fixe l'objectif et les contraintes (sujet, stack imposée, bonnes pratiques Git), l'agent propose
 et implémente sur une branche dédiée, **les tests, PHPStan et la CI décident** de la fusion dans `main`.
@@ -19,16 +15,15 @@ Les vérifications visuelles (plan de salle, billets PDF, tableau de bord) ont �
 | Fichier / dossier | Contenu |
 |---|---|
 | `LISEZMOI.md` | Ce fichier |
-| `sessions/` | Transcriptions complètes des sessions Claude Code (format JSONL, une ligne par message ou appel d'outil) |
-| `[export-session.md]` | [Export lisible de la session principale, si produit] |
-| `config/` | Fichiers de configuration de l'agent utilisés pendant le projet [CLAUDE.md, réglages] |
+| `sessions/session-principale.jsonl` | Transcription complète de la session Claude Code du projet, du sujet au rendu (format JSONL : une ligne par message, réflexion visible ou appel d'outil) |
 
 **Où trouver les traces Claude Code sous Windows :** `C:\Users\<utilisateur>\.claude\projects\`, un dossier par
 projet, contenant un fichier `.jsonl` par session (dossier `C--Users-…-stagepass-billetterie` pour ce projet, plus
 le dossier de l'espace de travail temporaire du tout début de la session).
 
-**Avant l'envoi :** retirer toute donnée personnelle (adresse e-mail, nom de compte) et vérifier l'absence de secret.
-Le projet n'utilise aucune clé d'API ; le seul mot de passe présent (`stagepass`) est celui des comptes de démonstration.
+**Nettoyage effectué :** l'adresse e-mail et le prénom du candidat ont été remplacés par `[email retiré]` et
+`[prénom retiré]` ; une recherche de clés d'API, jetons et clés privées n'a rien trouvé. Le projet n'utilise aucune
+clé d'API ; le seul mot de passe présent (`stagepass`) est celui des comptes de démonstration.
 
 ## 3. Trois enseignements
 
@@ -66,5 +61,17 @@ seuls les tests, l'analyse statique et l'usage réel l'ont contredit. C'est pour
 
 ## 4. Ce que j'ai décidé, refusé ou corrigé
 
-[À compléter par le candidat : choix du sujet, arbitrages sur les « Questions à trancher », propositions de l'IA
-acceptées ou refusées, points où vous avez demandé une autre approche.]
+- **Le sujet :** j'ai choisi le sujet 1 parmi les quatre, sur la recommandation argumentée de l'agent (règle de
+  concurrence prouvable par les tests), après lecture des quatre énoncés.
+- **La méthode avant le code :** j'ai exigé un cahier des charges complet en PDF (page de garde, sommaires, vrais
+  diagrammes UML) avant toute ligne de code, puis un travail fonctionnalité par fonctionnalité, une branche par
+  fonctionnalité, des commits explicites et les bonnes pratiques d'ingénierie.
+- **L'attribution des commits :** j'ai refusé que l'IA apparaisse comme co-auteur des commits (consigne de mes
+  enseignants). L'usage de l'IA est déclaré dans le README, la note conceptuelle et cette archive.
+- **Les arbitrages quand l'environnement bloquait :** Docker ne démarrait pas sur ma machine (hyperviseur Windows
+  désactivé). J'ai décidé de continuer sur le niveau 2 plutôt que d'attendre, puis j'ai fait corriger Docker pour
+  valider le niveau 5 sur une vraie installation.
+- **Ce que j'ai laissé à l'IA :** une règle métier (`Performance::isOnSale`) m'était proposée en exercice ; j'ai
+  préféré avancer et l'agent l'a implémentée, avec la décision documentée (`SOLD_OUT` reste en vente).
+- **Ce qui a été corrigé suite aux vérifications :** les erreurs du tableau ci-dessus, et à chaque fois une fusion
+  dans `main` seulement après des tests verts — règle renforcée après la fusion fautive `f9edc05`.
