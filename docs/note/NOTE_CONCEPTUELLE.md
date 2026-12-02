@@ -1,6 +1,6 @@
 # Note conceptuelle — StagePass
 
-*PFE Challenge EMC · Sujet 1 : billetterie d'une salle de spectacle · [Nom du candidat]*
+*PFE Challenge EMC · Sujet 1 : billetterie d'une salle de spectacle · [nada tayebi]*
 
 ## Pourquoi ce sujet
 
